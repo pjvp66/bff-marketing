@@ -1,6 +1,6 @@
 # BFF Marketing
 
-Private interim sales and marketing test site for BuildersBFF and BFF Flooring.
+Interim sales and marketing test site for BuildersBFF and BFF Flooring.
 
 - BuildersBFF tab: short sales page with test prices of $119 and $239 a month, plus Enterprise. The Enterprise button opens a test "Book a call" form that sends nothing. The other buttons run made-up test orders that appear in the Sales Team demo.
 - BFF Flooring tab: short sales page with test prices of $59, $119 and $239 a month, or $590, $1,190 and $2,390 a year. Test orders work the same way.
