@@ -194,18 +194,15 @@ function repsPage() {
   ${card('Sales Manager', repTable([aff(MGR)], null))}${card('Level 1 reps', repList(repsOf(MGR), null), "Click a name to see all of that rep's information and their Level 2 reps. Click it again to close.")}`;
 }
 const PAGES = {overview: ['Overview', overview], orders: ['Orders', ordersPage], ledger: ['Ledger', ledger], reps: ['Account Reps', repsPage]};
-// Sample login. Any made-up email and password opens the demo. Nothing is checked against an account, sent or saved.
+// Sample login. The boxes can be blank. Nothing typed is read, sent or saved.
 let loggedIn = false;
 function loginPage() {
-  $('#affiliate').innerHTML = `<form class="card login" id="login" novalidate><h1>Log in</h1><p class="muted">Sample only. Use a made-up email and password. Nothing is sent or saved.</p>
-  <label>Email<input id="l-email" type="email" inputmode="email" autocapitalize="none" autocomplete="off" aria-describedby="l-err"></label>
-  <label>Password<input id="l-pass" type="password" autocomplete="off" aria-describedby="l-err"></label>
-  <p class="err" id="l-err" role="alert"></p><button type="submit" class="btn">Log in</button></form>`;
+  $('#affiliate').innerHTML = `<form class="card login" id="login" novalidate><h1>Log in</h1><p class="muted">Sample only. Leave both boxes blank and click Log in.</p>
+  <label>Email<input id="l-email" type="email" inputmode="email" autocapitalize="none" autocomplete="off"></label>
+  <label>Password<input id="l-pass" type="password" autocomplete="off"></label>
+  <button type="submit" class="btn">Log in</button></form>`;
 }
 function logIn() {
-  const bad = badEmail(val('l-email')) ? ['l-email', 'Enter a valid email.'] : !$('#l-pass').value ? ['l-pass', 'Enter a password.'] : null;
-  ['l-email', 'l-pass'].forEach(id => $('#' + id).toggleAttribute('aria-invalid', false));
-  if (bad) { $('#l-err').textContent = bad[1]; $('#' + bad[0]).setAttribute('aria-invalid', 'true'); $('#' + bad[0]).focus(); return; }
   loggedIn = true; render(); scrollTo(0, 0);
   const h = $('#affiliate h1'); if (h) { h.tabIndex = -1; h.focus({preventScroll: true}); }
 }
