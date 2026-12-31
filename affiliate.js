@@ -150,7 +150,7 @@ function affPage() {
   if (ui.rep && canSee(ui.me, ui.rep)) return profile(ui.rep, ui.me);
   const me = aff(ui.me), lv = level(me.id);
   const how = [[['I sell it myself', 30], ['A Level 1 rep sells it', 15], ['A Level 2 rep sells it', 10]], [['I sell it myself', 15], ['A Level 2 rep I brought on sells it', 5]], [['I sell it myself', 15]]][lv];
-  return `<div class="row"><h1>${esc(me.name)}</h1><label class="inline">View as <select id="viewas">${affOpts(me.id)}</select></label></div>
+  return `<div class="row"><h1>${esc(me.name)}</h1>${limited() ? '' : `<label class="inline">View as <select id="viewas">${affOpts(me.id)}</select></label>`}</div>
   <p class="muted">${levelName(me.id)}, ID ${me.id}${me.up ? `. Brought on by ${esc(nm(me.up))}` : ''}.</p>
   <div class="stats">${stat('Waiting to be paid', usd(Math.max(0, balance(me.id))), 1)}${stat('Paid so far', usd(earned(me.id, (p, s) => s.paid) + owed(me.id)))}${stat('Earned in ' + monthName(month), usd(earned(me.id, p => p.m === month)))}${stat('My paying customers', active(me.id))}</div>
   ${lv < 2 ? card(lv ? 'My reps' : 'Level 1 reps', (lv ? repTable(repsOf(me.id), me.id, 'No reps yet.') : repList(repsOf(MGR), MGR)) + `<div class="acts" style="margin-top:16px"><button class="btn" data-act="add-aff">Test a new Level ${lv + 1} rep</button></div>`, lv ? 'Level 2 reps I brought on. Click a name to see their page.' : "Click a name to see all of that rep's information and their Level 2 reps. Click it again to close.") : ''}
@@ -198,23 +198,30 @@ function repsPage() {
   ${card('Sales Manager', repTable([aff(MGR)], null))}${card('Level 1 reps', repList(repsOf(MGR), null), "Click a name to see all of that rep's information and their Level 2 reps. Click it again to close.")}`;
 }
 const PAGES = {overview: ['Overview', overview], orders: ['Orders', ordersPage], ledger: ['Ledger', ledger], reps: ['Account Reps', repsPage]};
-// Sample login. The boxes can be blank. Nothing typed is read, sent or saved.
-let loggedIn = false;
+// Sample login, not security. A Rep ID opens only that rep's back office. The Sales Manager's ID opens everything.
+// On the regular link, blank opens everything too. On a rep's referral link, only that rep's ID works.
+let user = null;
+const limited = () => user !== MGR;
 function loginPage() {
-  $('#affiliate').innerHTML = `<form class="card login" id="login" novalidate><h1>Log in</h1><p class="muted">Sample only. Leave both boxes blank and click Log in.</p>
-  <label>Email<input id="l-email" type="email" inputmode="email" autocapitalize="none" autocomplete="off"></label>
+  const note = REF ? `Enter Rep ID ${REF} to open that back office. The password can stay blank.` : 'Enter a Rep ID to open that rep\'s back office, or leave both boxes blank to see everything.';
+  $('#affiliate').innerHTML = `<form class="card login" id="login" novalidate><h1>Log in</h1><p class="muted">Sample only. ${note}</p>
+  <label>Rep ID<input id="l-id" type="text" inputmode="numeric" autocomplete="off" aria-describedby="l-err"></label>
   <label>Password<input id="l-pass" type="password" autocomplete="off"></label>
-  <button type="submit" class="btn">Log in</button></form>`;
+  <p class="err" id="l-err" role="alert"></p><button type="submit" class="btn">Log in</button></form>`;
 }
 function logIn() {
-  loggedIn = true; render(); scrollTo(0, 0);
+  const typed = val('l-id').replace(/\s/g, ''), id = typed || (REF ? '' : MGR);
+  const bad = !id ? 'Enter your Rep ID.' : REF && id !== REF ? `This link only opens Rep ID ${REF}.` : !aff(id) ? "That Rep ID isn't on the team. Check the number." : '';
+  if (bad) { $('#l-err').textContent = bad; $('#l-id').setAttribute('aria-invalid', 'true'); $('#l-id').focus(); return; }
+  user = id; ui.me = id; ui.rep = null; render(); scrollTo(0, 0);
   const h = $('#affiliate h1'); if (h) { h.tabIndex = -1; h.focus({preventScroll: true}); }
 }
 document.addEventListener('submit', e => { if (e.target.id === 'login') { e.preventDefault(); logIn(); } });
 function render() {
-  if (!loggedIn) return loginPage();
+  if (!user) return loginPage();
+  if (limited()) { ui.view = 'aff'; ui.me = user; }
   $('#affiliate').innerHTML = `<p class="demo"><b>Private demo.</b> People, sales and payouts are made up. Reloading the page resets everything.</p>
-  <div class="row"><div class="seg" role="group" aria-label="View"><button data-act="view" data-v="aff" aria-pressed="${ui.view === 'aff'}">Sales team</button><button data-act="view" data-v="office" aria-pressed="${ui.view === 'office'}">Admin</button></div><button class="btn alt" data-act="logout">Log out</button></div>
+  <div class="row">${limited() ? '<b>My back office</b>' : `<div class="seg" role="group" aria-label="View"><button data-act="view" data-v="aff" aria-pressed="${ui.view === 'aff'}">Sales team</button><button data-act="view" data-v="office" aria-pressed="${ui.view === 'office'}">Admin</button></div>`}<button class="btn alt" data-act="logout">Log out</button></div>
   ${ui.view === 'aff' ? '<div style="height:22px"></div>' + affPage() : `<nav class="sub" aria-label="Admin">${Object.entries(PAGES).map(([k, v]) => `<button data-act="page" data-v="${k}" ${ui.page === k ? 'aria-current="page"' : ''}>${v[0]}</button>`).join('')}</nav>` + PAGES[ui.page][1]()}`;
 }
 let tt; function toast(t) { $('#toast').textContent = t; $('#toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('#toast').classList.remove('on'), 4500); }
@@ -309,14 +316,14 @@ function receipt(o) {
   const row = (a, v, b) => `<tr><td>${b ? `<b>${a}</b>` : a}</td><td class="n">${b ? `<b>${v}</b>` : v}</td></tr>`;
   $('#dlg').innerHTML = `<h2 id="dlg-title">${paid ? 'Test order placed' : 'Free trial started'}</h2><p class="muted">${o.no}, ${esc(o.co)}. ${o.annual ? (paid ? 'Commission on the full year is paid now, then again when they renew.' : 'No commission until the first payment. Then the full year pays:') : paid ? 'Commissions repeat every month they stay.' : 'No commission until the first payment. After that, each month pays:'}</p>
   <table><tbody>${row(o.annual ? 'Customer pays for the year' : 'Customer pays', usd(priceOf(o)))}${parts.map(s => row(`${esc(nm(s.id))}<br><span class="small muted">${ROLES[s.role]}, ${RATES[s.role]}%</span>`, usd(s.amt))).join('')}${row('Company keeps', usd(priceOf(o) - total), 1)}</tbody></table>
-  <div class="acts" style="margin-top:18px"><button class="btn" data-act="see-order" data-v="${o.no}">See it in Orders</button><button class="btn alt" data-act="close">Done</button></div>`;
+  <div class="acts" style="margin-top:18px"><button class="btn" data-act="see-order" data-v="${o.no}">${REF && REF !== MGR || user && limited() ? 'See the back office' : 'See it in Orders'}</button><button class="btn alt" data-act="close">Done</button></div>`;
   $('#dlg .btn').focus();
 }
 const ACT = {
   'copy-link': v => { const no = () => toast('Copying is blocked here. Select the link and copy it.');
     if (navigator.clipboard) navigator.clipboard.writeText(refLink(v)).then(() => toast('Referral link copied.'), no); else no(); return true; },
   'show-rep': v => { ui.shown.has(v) ? ui.shown.delete(v) : ui.shown.add(v); },
-  logout: () => { loggedIn = false; ui.rep = null; ui.shown.clear(); render(); scrollTo(0, 0); $('#l-email').focus({preventScroll: true}); return true; },
+  logout: () => { user = null; ui.view = 'aff'; ui.page = 'overview'; ui.open = null; ui.rep = null; ui.shown.clear(); render(); scrollTo(0, 0); $('#l-id').focus({preventScroll: true}); return true; },
   view: v => { ui.view = v; ui.rep = null; }, rep: v => { ui.rep = v || null; scrollTo(0, 0); }, page: v => { ui.page = v; ui.open = null; ui.rep = null; scrollTo(0, 0); }, open: v => { ui.open = ui.open === v ? null : v; },
   'edit-me': editMe, 'edit-pay': editPay, w9: v => { const a = aff(v); a.w9 = !a.w9; toast(`${a.name}: W-9 ${a.w9 ? 'on file' : 'needed'}.`); },
   'add-aff': () => addAff(ui.me), 'add-top': () => addAff(MGR),
