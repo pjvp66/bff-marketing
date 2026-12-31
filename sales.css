@@ -1,0 +1,40 @@
+#builders{--fg:#F2F3F5;--fg2:#C3C7D0;--edge:#2B303D;--panel:#181B24;--accent:#F59E0B;--on:#0F1117;--hover:#FFB732}
+#flooring{--fg:#1C2622;--fg2:#55605B;--edge:#E4DCCD;--panel:#fff;--accent:#3B5FE0;--on:#fff;--hover:#2C49B8}
+body.dark{background:var(--dark)}
+body.dark header{background:var(--cream)}
+.sales{color:var(--fg);padding-bottom:72px}
+.sales h1{font-size:clamp(2.3rem,5.4vw,4rem);max-width:15ch;margin:0;text-wrap:balance}
+.sales h1 em{font-style:normal;color:var(--accent)}
+.sales h2{font:800 clamp(1.6rem,3vw,2.2rem)/1.15 "Bricolage Grotesque",sans-serif;margin:0}
+.sales section{margin-top:72px}
+.sales .b-hero{display:grid;grid-template-columns:1.5fr 1fr;gap:28px 48px;align-items:end;margin-top:0;padding-top:52px}
+.b-hero p{font-size:1.12rem;color:var(--fg2);margin:0 0 20px}
+.pricing{outline:0;scroll-margin-top:24px}
+.sales .pricing{margin-top:56px}
+.sub-h{color:var(--fg2);margin:8px 0 24px}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.plan{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--edge);border-radius:18px;padding:26px}
+.plan.top{border-color:var(--accent)}
+.plan h3{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font:800 1.35rem "Bricolage Grotesque",sans-serif;margin:0}
+.plan h3 span{font:600 .85rem "DM Sans",sans-serif;background:var(--accent);color:var(--on);border-radius:999px;padding:2px 11px}
+.for{color:var(--fg2);margin:4px 0 16px}
+.price{margin:0 0 18px;color:var(--fg2)}
+.price b{font:800 2.7rem/1.1 "Bricolage Grotesque",sans-serif;color:var(--fg);margin-right:3px}
+.plan ul{list-style:none;margin:0 0 24px;padding:0;flex:1}
+.plan li{padding:8px 0;border-top:1px solid var(--edge)}
+.buy{font:600 1rem "DM Sans",sans-serif;background:var(--accent);color:var(--on);border:0;border-radius:10px;padding:12px 22px;min-height:46px;cursor:pointer}
+.buy:hover{background:var(--hover)}
+.sales button:focus-visible{outline-color:var(--fg)}
+.test-note{color:var(--fg2);margin:16px 0 0}
+.sales .feats{display:grid;grid-template-columns:repeat(3,1fr);gap:28px 36px;margin-top:26px}
+.feats dt{font:700 1.15rem "Bricolage Grotesque",sans-serif;color:var(--fg);margin-bottom:4px}
+.feats dd{color:var(--fg2)}
+.b-end{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px;border-top:1px solid var(--edge);padding-top:36px}
+#dlg{max-height:92dvh;overflow-y:auto}
+#flooring .b-hero{grid-template-columns:1.1fr 1fr;align-items:center;padding-top:34px}
+#flooring h1{margin-bottom:18px}
+#flooring .b-hero img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:18px}
+.bill{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 22px}
+.bill span{font-weight:600;color:#2C49B8}
+@media(max-width:900px){.plans{grid-template-columns:1fr}.sales .feats{grid-template-columns:1fr 1fr}.sales .b-hero,#flooring .b-hero{grid-template-columns:1fr}}
+@media(max-width:560px){.sales .feats{grid-template-columns:1fr}.sales section{margin-top:52px}.sales .b-hero{padding-top:36px}.buy{width:100%}}

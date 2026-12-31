@@ -39,7 +39,7 @@ h1{font:800 clamp(2.3rem,6vw,4rem)/1.04 "Bricolage Grotesque",sans-serif;letter-
 @media(max-width:520px){.tabs{width:100%}.tabs{gap:8px}.tabs button{flex:1 1 auto;padding:10px 8px;font-size:.94rem}}
 </style>
 <link rel="stylesheet" href="affiliate.css">
-<link rel="stylesheet" href="builders.css">
+<link rel="stylesheet" href="sales.css">
 </head>
 <body>
 <header><div class="wrap nav">
@@ -47,10 +47,9 @@ h1{font:800 clamp(2.3rem,6vw,4rem)/1.04 "Bricolage Grotesque",sans-serif;letter-
     <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 5h24a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4H19l-8 6v-6H8a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4z" fill="#0F766E"/><path d="M20 12.5l1.8 4.2 4.5.35-3.45 2.95 1.08 4.4L20 26.1l-3.9 2.3 1.08-4.4L13.7 17l4.5-.35L20 12.5z" fill="#F59E0B"/></svg>
     <span><b>BFF</b> Office</span>
   </button>
-  <!-- BFF Flooring is a placeholder: intentionally no action yet -->
   <nav class="tabs" aria-label="Apps">
     <button type="button" id="tab-builders" class="live">BuildersBFF</button>
-    <button type="button" aria-disabled="true">BFF Flooring</button>
+    <button type="button" id="tab-flooring" class="live">BFF Flooring</button>
     <button type="button" id="tab-affiliate" class="live">Sales Team</button>
   </nav>
 </div></header>
@@ -65,14 +64,14 @@ h1{font:800 clamp(2.3rem,6vw,4rem)/1.04 "Bricolage Grotesque",sans-serif;letter-
     <article class="tile"><h2>BFF Flooring</h2><p class="who">For flooring companies</p><p>Run the whole shop from one place: quotes and takeoff, purchase orders, job costing, scheduling, warehouse, and getting paid.</p></article>
   </section>
 </main>
-<main id="builders" hidden>
+<main id="builders" class="sales" hidden>
   <div class="wrap">
   <section class="b-hero">
     <h1>Construction management that <em>thinks like a builder</em></h1>
     <div><p>Schedule jobs, collect bids, manage subs and know your profit in real time, from your phone or laptop.</p>
-    <button type="button" class="buy" id="see-plans">See plans</button></div>
+    <button type="button" class="buy" data-plans="#plans">See plans</button></div>
   </section>
-  <section id="plans" aria-labelledby="plans-h" tabindex="-1">
+  <section id="plans" class="pricing" aria-labelledby="plans-h" tabindex="-1">
     <h2 id="plans-h">Simple pricing</h2>
     <p class="sub-h">14-day free trial with no credit card. Month to month, no contract and no setup fee.</p>
     <div class="plans">
@@ -104,6 +103,50 @@ h1{font:800 clamp(2.3rem,6vw,4rem)/1.04 "Bricolage Grotesque",sans-serif;letter-
   <section class="b-end">
     <h2>Built by a builder, for builders.</h2>
     <button type="button" class="buy" data-act="buy" data-v="0">Test the Solo Builder plan</button>
+  </section>
+  </div>
+</main>
+<main id="flooring" class="sales" hidden>
+  <div class="wrap">
+  <section class="b-hero">
+    <div><h1>Your trade's <em>best friend</em></h1>
+    <p>Run the whole flooring shop in one app, from the first quote to the paid invoice.</p>
+    <button type="button" class="buy" data-plans="#f-plans">See plans</button></div>
+    <img src="images/flooring-hero.jpg" width="1200" height="900" alt="Flooring salesman showing a carpet sample to a customer in a showroom">
+  </section>
+  <section id="f-plans" class="pricing" aria-labelledby="f-plans-h" tabindex="-1">
+    <h2 id="f-plans-h">One price for the whole platform</h2>
+    <p class="sub-h">You only pay more for more users. 14-day free trial with no credit card, and no setup fee.</p>
+    <div class="bill"><div class="seg" role="group" aria-label="Billing"><button type="button" data-bill="" aria-pressed="true">Monthly</button><button type="button" data-bill="a" aria-pressed="false">Annual</button></div><span>2 months free with annual</span></div>
+    <div class="plans">
+    <article class="plan">
+      <h3>Solo</h3><p class="for">The owner-operator</p>
+      <p class="price"><b data-price="2"></b><span data-per>/month</span></p>
+      <ul><li>1 user</li><li>Every feature included</li><li>Takeoff tool built in</li><li>AI Advisor and Business Coach</li></ul>
+      <button type="button" class="buy" data-act="buy" data-v="2" aria-label="Run a test order for Solo">Run a test order</button>
+    </article>
+    <article class="plan top">
+      <h3>Team<span>Best for small shops</span></h3><p class="for">The owner, the office, and a crew or two</p>
+      <p class="price"><b data-price="3"></b><span data-per>/month</span></p>
+      <ul><li>Up to 5 users</li><li>Every feature included</li><li>Takeoff tool built in</li><li>AI Advisor and Business Coach</li></ul>
+      <button type="button" class="buy" data-act="buy" data-v="3" aria-label="Run a test order for Team">Run a test order</button>
+    </article>
+    <article class="plan">
+      <h3>Pro</h3><p class="for">Office, reps and crews together</p>
+      <p class="price"><b data-price="4"></b><span data-per>/month</span></p>
+      <ul><li>Up to 10 users</li><li>Every feature included</li><li>Takeoff tool built in</li><li>AI Advisor and Business Coach</li></ul>
+      <button type="button" class="buy" data-act="buy" data-v="4" aria-label="Run a test order for Pro">Run a test order</button>
+    </article>
+    </div>
+    <p class="test-note">Test page. Orders are made up and no one is charged.</p>
+  </section>
+  <section aria-labelledby="f-feat-h">
+    <h2 id="f-feat-h">Everything it takes to run the shop</h2>
+    <dl class="feats"><div><dt>Quotes and takeoff</dt><dd>Draw the room to get material, seams and waste. Show good, better and best on one quote.</dd></div><div><dt>Purchase orders</dt><dd>An approved quote creates the vendor orders. Items already in stock are skipped.</dd></div><div><dt>Warehouse</dt><dd>Track every roll and remnant by dye lot and location, across warehouses.</dd></div><div><dt>Job costing</dt><dd>See real profit on every job after material, freight, installer pay and claims.</dd></div><div><dt>Scheduling</dt><dd>Drag and drop crews. Get a warning when an installer is double-booked.</dd></div><div><dt>Getting paid</dt><dd>Customers accept, sign and pay from their phone. The money goes to your bank account.</dd></div></dl>
+  </section>
+  <section class="b-end">
+    <h2>Built for flooring pros.</h2>
+    <button type="button" class="buy" data-act="buy" data-v="3">Test the Team plan</button>
   </section>
   </div>
 </main>
