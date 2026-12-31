@@ -1,10 +1,10 @@
-# BFF Office
+# BFF Marketing
 
 Private interim sales and marketing test site for BuildersBFF and BFF Flooring.
 
 - BuildersBFF tab: short sales page with test prices of $119 and $239 a month, plus Enterprise. The Enterprise button opens a test "Book a call" form that sends nothing. The other buttons run made-up test orders that appear in the Sales Team demo.
 - BFF Flooring tab: short sales page with test prices of $59, $119 and $239 a month, or $590, $1,190 and $2,390 a year. Test orders work the same way.
-- Sales Team tab: demo of the sales commission plan (sales team page and back office). All data is made up and resets on reload.
+- Sales Team tab: demo of the sales commission plan (sales team page and Admin). All data is made up and resets on reload.
 
 ## Commission plan, paid on every payment
 
@@ -12,7 +12,7 @@ Private interim sales and marketing test site for BuildersBFF and BFF Flooring.
 - Seller: 15% of their own subscriptions.
 - Whoever brought on the seller: 5%, one step up only.
 - Two levels of Account Reps: Level 1 (brought on by the Sales Manager) and Level 2 (brought on by a Level 1 rep). Level 2 can't recruit.
-- Reps see full profiles of the reps they brought on, except payment details. Those show only to the rep, the Sales Manager and the back office. The demo keeps only the last 4 digits, in memory.
+- Reps see full profiles of the reps they brought on, except payment details. Those show only to the rep, the Sales Manager and Admin. The demo keeps only the last 4 digits, in memory.
 - The Sales Manager sees all information for every Level 1 and Level 2 rep, in one list and on each rep's page.
 - The Sales Manager earns all 30% on a personal sale.
 - Free trials and sign-ups pay nothing.
