@@ -3,7 +3,7 @@
 Private interim sales and marketing test site for BuildersBFF and BFF Flooring.
 
 - BuildersBFF and BFF Flooring tabs: placeholders, no action yet.
-- Affiliate tab: demo of the sales commission plan (sales team page and back office). All data is made up and resets on reload.
+- Sales Team tab: demo of the sales commission plan (sales team page and back office). All data is made up and resets on reload.
 
 ## Commission plan, paid on every monthly payment
 
