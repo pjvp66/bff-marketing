@@ -30,6 +30,13 @@ h1{font:800 clamp(2.3rem,6vw,4rem)/1.04 "Bricolage Grotesque",sans-serif;letter-
 .tile::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:linear-gradient(var(--flooring),var(--coral))}
 .tile h2{font:800 1.7rem "Bricolage Grotesque",sans-serif;margin:0 0 4px}
 .who{font:600 .75rem "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--flooring);margin:0 0 14px}
+.tile h2 button{all:unset;cursor:pointer}
+.tile h2 button::after{content:"";position:absolute;inset:0}
+.tile{transition:transform .15s,box-shadow .15s}
+.tile:hover{transform:translateY(-3px);box-shadow:0 0 0 2px var(--teal),0 18px 44px rgba(28,38,34,.16)}
+.tile:active{transform:none}
+.tile:has(button:focus-visible){outline:3px solid var(--teal);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.tile{transition:none}.tile:hover{transform:none}}
 .tile p:last-child{margin:0;color:var(--ink-soft)}
 .builders{background:var(--dark);border-color:#242833;color:#F2F3F5}
 .builders::before{background:var(--amber)}
@@ -60,8 +67,8 @@ h1{font:800 clamp(2.3rem,6vw,4rem)/1.04 "Bricolage Grotesque",sans-serif;letter-
     <p class="lead">A private workspace for testing BuildersBFF and BFF Flooring sales and marketing.</p>
   </section>
   <section class="grid" aria-label="Products">
-    <article class="tile builders"><h2>BuildersBFF</h2><p class="who">For home builders</p><p>Construction management for the small residential builder: schedule, bids, subs, expenses, lien waivers, and real-time profit on every job.</p></article>
-    <article class="tile"><h2>BFF Flooring</h2><p class="who">For flooring companies</p><p>Run the whole shop from one place: quotes and takeoff, purchase orders, job costing, scheduling, warehouse, and getting paid.</p></article>
+    <article class="tile builders"><h2><button type="button" data-go="builders">BuildersBFF</button></h2><p class="who">For home builders</p><p>Construction management for the small residential builder: schedule, bids, subs, expenses, lien waivers, and real-time profit on every job.</p></article>
+    <article class="tile"><h2><button type="button" data-go="flooring">BFF Flooring</button></h2><p class="who">For flooring companies</p><p>Run the whole shop from one place: quotes and takeoff, purchase orders, job costing, scheduling, warehouse, and getting paid.</p></article>
   </section>
 </main>
 <main id="builders" class="sales" hidden>

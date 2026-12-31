@@ -353,6 +353,7 @@ document.querySelectorAll('[data-bill]').forEach(b => b.addEventListener('click'
 $('#tab-flooring').addEventListener('click', () => show('flooring'));
 $('#tab-builders').addEventListener('click', () => show('builders'));
 $('#tab-affiliate').addEventListener('click', () => { ui.rep = null; show('affiliate'); });
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { show(b.dataset.go); $(TABS[b.dataset.go]).focus({preventScroll: true}); }));
 $('#home-link').addEventListener('click', () => show('home'));
 document.querySelectorAll('[data-plans]').forEach(b => b.addEventListener('click', () => { const s = $(b.dataset.plans); s.scrollIntoView(); s.focus({preventScroll: true}); }));
 })();
