@@ -2,7 +2,8 @@
 
 Private interim sales and marketing test site for BuildersBFF and BFF Flooring.
 
-- BuildersBFF and BFF Flooring tabs: placeholders, no action yet.
+- BuildersBFF tab: short sales page with test prices of $119 and $239 a month, plus Enterprise. Buttons run made-up test orders that appear in the Sales Team demo.
+- BFF Flooring tab: placeholder, no action yet.
 - Sales Team tab: demo of the sales commission plan (sales team page and back office). All data is made up and resets on reload.
 
 ## Commission plan, paid on every monthly payment
@@ -13,4 +14,4 @@ Private interim sales and marketing test site for BuildersBFF and BFF Flooring.
 - The Sales Manager earns all 30% on a personal sale.
 - Free trials and sign-ups pay nothing.
 
-Rates are in `RATES` in `affiliate.js`.
+Rates are in `RATES` and prices are in `PLANS`, both in `affiliate.js`.

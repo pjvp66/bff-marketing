@@ -7,8 +7,10 @@ const RATES = [10, 15, 5];
 const ROLES = ['Sales Manager', 'Seller', 'Brought on the seller'];
 const MGR = '41827365';
 const PLANS = [
-  ['BuildersBFF', 'Up to 5 active jobs', 9900], ['BuildersBFF', 'Up to 25 active jobs', 19900],
-  ['BFF Flooring', '$49 plan', 4900], ['BFF Flooring', '$99 plan', 9900], ['BFF Flooring', '$199 plan', 19900]];
+  ['BuildersBFF', 'Up to 5 active jobs', 11900], ['BuildersBFF', 'Up to 25 active jobs', 23900],
+  ['BFF Flooring', '$49 plan', 4900], ['BFF Flooring', '$99 plan', 9900], ['BFF Flooring', '$199 plan', 19900],
+  ['BuildersBFF', 'Enterprise', null]]; // Enterprise has no list price; each order stores its own.
+const priceOf = o => o.price || PLANS[o.plan][2];
 const MANAGERS = ['Paul', 'Allan', 'Randy'];
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -34,7 +36,7 @@ let payNo = 0;
 function split(seller, price) {
   return [MGR, seller, aff(seller).up || MGR].map((id, i) => ({role: i, id, amt: Math.round(price * RATES[i] / 100), paid: false}));
 }
-function charge(o, m, d) { pays.push({no: ++payNo, o, m, d, amt: PLANS[o.plan][2], splits: split(o.seller, PLANS[o.plan][2]), refunded: false}); }
+function charge(o, m, d) { pays.push({no: ++payNo, o, m, d, amt: priceOf(o), splits: split(o.seller, priceOf(o)), refunded: false}); }
 const seed = [
   ['BFF-482915','Oakline Homes','Rick Dale',1,'41827365',8,4],['BFF-317064','Summit Flooring','Carla Nunez',3,'73019482',8,17],
   ['BFF-905372','Harbor Custom Homes','Ed Moran',0,'73019482',9,6],['BFF-268541','Tile & Plank Co.','Jen Fox',2,'58264017',9,12],
@@ -82,8 +84,8 @@ function affPage() {
   <section class="card"><h2>My referral link</h2><p class="muted">Sample only. This link doesn't work yet.</p><div class="linkbox"><code>bffoffice.example/?ref=${me.id}</code></div>
   <div class="acts" style="margin-top:16px"><button class="btn" data-act="add-order">Test a new customer</button><button class="btn alt" data-act="add-aff">Test a new Account Rep</button></div></section>
   <section class="card"><h2>How I earn</h2><p class="muted">Every month a customer pays, for as long as they stay. Free trials and sign-ups don't pay.</p>
-  ${table(['Who makes the sale','>I earn','>On a $99 plan'], (boss ? [['I sell it myself', RATES[0] + RATES[1] + RATES[2]], ['An Account Rep I brought on', RATES[0] + RATES[2]], ['Any other Account Rep', RATES[0]]] : [['I sell it myself', RATES[1]], ['An Account Rep I brought on', RATES[2]]]).map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}%</td><td class="n">${usd(99 * r[1])}</td></tr>`))}</section>
-  <section class="card"><h2>My customers</h2>${table(['Customer','Plan','Status','>Monthly price'], mine.map(o => `<tr><td>${esc(o.co)}</td><td>${plan(o)}</td><td>${pill(o.status)}</td><td class="n">${usd(PLANS[o.plan][2])}</td></tr>`), 'No customers yet.')}</section>
+  ${table(['Who makes the sale','>I earn','>On the $' + PLANS[0][2] / 100 + ' plan'], (boss ? [['I sell it myself', RATES[0] + RATES[1] + RATES[2]], ['An Account Rep I brought on', RATES[0] + RATES[2]], ['Any other Account Rep', RATES[0]]] : [['I sell it myself', RATES[1]], ['An Account Rep I brought on', RATES[2]]]).map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}%</td><td class="n">${usd(PLANS[0][2] * r[1] / 100)}</td></tr>`))}</section>
+  <section class="card"><h2>My customers</h2>${table(['Customer','Plan','Status','>Monthly price'], mine.map(o => `<tr><td>${esc(o.co)}</td><td>${plan(o)}</td><td>${pill(o.status)}</td><td class="n">${usd(priceOf(o))}</td></tr>`), 'No customers yet.')}</section>
   <section class="card"><h2>My team</h2><p class="muted">${boss ? 'Every Account Rep. Open a name to see who they brought on.' : 'Account Reps I brought on.'} Amounts are what I earned from their own sales.</p><div class="tree">${team || '<p class="muted">No Account Reps yet.</p>'}</div></section>
   <section class="card"><h2>My commissions</h2>${table(['Date','App','Earned as','Status','>Amount'], rows, 'No commissions yet.')}</section>`;
 }
@@ -99,7 +101,7 @@ function overview() {
 function ordersPage() {
   const rows = [...orders].sort((a, b) => b.m - a.m || b.d - a.d).map(o => {
     const list = pays.filter(p => p.o === o), open = ui.open === o.no;
-    return `<tr><td><button class="lnk" data-act="open" data-v="${o.no}" aria-expanded="${open}">${o.no}</button></td><td class="nw">${date(o.m, o.d)}</td><td>${plan(o)}</td><td>${pill(o.status)}</td><td class="n">${usd(PLANS[o.plan][2])}/mo</td></tr>` + (open ? `<tr><td colspan="5"><div class="detail">
+    return `<tr><td><button class="lnk" data-act="open" data-v="${o.no}" aria-expanded="${open}">${o.no}</button></td><td class="nw">${date(o.m, o.d)}</td><td>${plan(o)}</td><td>${pill(o.status)}</td><td class="n">${usd(priceOf(o))}/mo</td></tr>` + (open ? `<tr><td colspan="5"><div class="detail">
     <div><h3>Buyer</h3><dl><dt>Company</dt><dd>${esc(o.co)}</dd><dt>Contact</dt><dd>${esc(o.who)}</dd><dt>Email</dt><dd>${esc(o.email)}</dd></dl></div>
     <div><h3>Seller</h3><dl><dt>ID</dt><dd>${o.seller}</dd></dl></div>
     <div><h3>Subscription</h3><p>${o.status === 'Trial' ? 'On a 14-day free trial. No commission until the first payment.' : o.status === 'Active' ? 'Billed monthly until the customer cancels.' : 'Canceled. No more payments or commissions.'}</p><div class="acts">${o.status === 'Trial' ? `<button class="btn" data-act="start" data-v="${o.no}">Record first payment</button>` : ''}${o.status !== 'Canceled' ? `<button class="btn warn" data-act="cancel" data-v="${o.no}">Cancel subscription</button>` : ''}</div></div>
@@ -148,17 +150,42 @@ function addAff(up) {
     const id = newNo(8, n => aff(n)); affs.push({id, name, email, up, pay: val('f-pay')}); toast(`${name} added with ID ${id}.`);
   });
 }
-const ACT = {
-  view: v => { ui.view = v; }, page: v => { ui.page = v; ui.open = null; scrollTo(0, 0); }, open: v => { ui.open = ui.open === v ? null : v; },
-  'add-aff': () => addAff(ui.me), 'add-top': () => addAff(MGR),
-  'add-order': () => dialog('Test a new customer', `${esc(nm(ui.me))} gets credit for this sale.`, field('f-co', 'Company name') + field('f-name', 'Contact name') + field('f-email', 'Email', 'email') + `<label>Plan<select id="f-plan">${options(PLANS.map((p, i) => [String(i), `${p[0]}, ${p[1]}: ${usd(p[2])}/mo`]))}</select></label><label>Start with<select id="f-start"><option value="Active">First payment today</option><option value="Trial">14-day free trial</option></select></label>`, 'Add customer', () => {
+// One order form for both pages. From the BuildersBFF page the plan is set and the tester picks who made the sale.
+const DONE = {};
+const TITLES = {0: 'Solo Builder', 1: 'Builder', 5: 'Enterprise'};
+function newOrder(seller, fixed) {
+  const page = fixed !== undefined, custom = page && PLANS[fixed][2] === null;
+  const choices = PLANS.map((p, i) => [String(i), `${p[0]}, ${p[1]}: ${usd(p[2])}/mo`]).filter((x, i) => PLANS[i][2] !== null);
+  dialog(page ? `Test order: ${TITLES[fixed]}` : 'Test a new customer',
+    page ? `${custom ? 'Enterprise has no set price, so enter one to test.' : `${usd(PLANS[fixed][2])} a month.`} No one is charged.` : `${esc(nm(seller))} gets credit for this sale.`,
+    field('f-co', 'Company name') + field('f-name', 'Contact name') + field('f-email', 'Email', 'email')
+    + (custom ? '<label>Monthly price, in dollars<input id="f-price" type="text" inputmode="decimal" autocomplete="off"></label>' : '')
+    + (page ? `<label>Sold by<select id="f-seller">${affOpts(MGR)}</select></label>` : `<label>Plan<select id="f-plan">${options(choices)}</select></label>`)
+    + '<label>Start with<select id="f-start"><option value="Active">First payment today</option><option value="Trial">14-day free trial</option></select></label>',
+    page ? 'Place test order' : 'Add customer', () => {
     const co = val('f-co'), who = val('f-name'), email = val('f-email').toLowerCase();
     if (!co || !who) return 'Enter the company and contact name.'; if (badEmail(email)) return 'Enter a valid email.';
     if (orders.some(o => o.email === email)) return 'That email already belongs to a customer.';
-    const o = {no: 'BFF-' + newNo(6, n => orders.some(x => x.no === 'BFF-' + n)), co, who, email, plan: +val('f-plan'), seller: ui.me, m: month, d: day, status: val('f-start')};
+    const o = {no: 'BFF-' + newNo(6, n => orders.some(x => x.no === 'BFF-' + n)), co, who, email, plan: page ? fixed : +val('f-plan'), seller: page ? val('f-seller') : seller, m: month, d: day, status: val('f-start')};
+    if (custom) { const t = val('f-price').replace(/[$,]/g, ''); if (!/^\d{1,6}(\.\d{1,2})?$/.test(t) || +t <= 0) return 'Enter a monthly price, such as 500.'; o.price = Math.round(+t * 100); }
     orders.push(o); if (o.status === 'Active') charge(o, month, day);
-    toast(o.status === 'Active' ? `Payment recorded. ${nm(ui.me)} earned ${usd(PLANS[o.plan][2] * (ui.me === MGR ? RATES[0] + RATES[1] + RATES[2] : RATES[1]) / 100)}.` : 'Trial started. No commission until they pay.');
-  }),
+    if (page) { receipt(o); return DONE; }
+    toast(o.status === 'Active' ? `Payment recorded. ${nm(o.seller)} earned ${usd(sum(split(o.seller, priceOf(o)).filter(s => s.id === o.seller), s => s.amt))}.` : 'Trial started. No commission until they pay.');
+  });
+}
+function receipt(o) {
+  const parts = split(o.seller, priceOf(o)), total = sum(parts, s => s.amt), paid = o.status === 'Active';
+  const row = (a, v, b) => `<tr><td>${b ? `<b>${a}</b>` : a}</td><td class="n">${b ? `<b>${v}</b>` : v}</td></tr>`;
+  $('#dlg').innerHTML = `<h2 id="dlg-title">${paid ? 'Test order placed' : 'Free trial started'}</h2><p class="muted">${o.no}, ${esc(o.co)}. ${paid ? 'Commissions repeat every month they stay.' : 'No commission until the first payment. After that, each month pays:'}</p>
+  <table><tbody>${row('Customer pays', usd(priceOf(o)))}${parts.map(s => row(`${esc(nm(s.id))}<br><span class="small muted">${ROLES[s.role]}, ${RATES[s.role]}%</span>`, usd(s.amt))).join('')}${row('Company keeps', usd(priceOf(o) - total), 1)}</tbody></table>
+  <div class="acts" style="margin-top:18px"><button class="btn" data-act="see-order" data-v="${o.no}">See it in Orders</button><button class="btn alt" data-act="close">Done</button></div>`;
+  $('#dlg .btn').focus();
+}
+const ACT = {
+  view: v => { ui.view = v; }, page: v => { ui.page = v; ui.open = null; scrollTo(0, 0); }, open: v => { ui.open = ui.open === v ? null : v; },
+  'add-aff': () => addAff(ui.me), 'add-top': () => addAff(MGR),
+  'add-order': () => newOrder(ui.me), buy: v => newOrder(null, +v),
+  'see-order': v => { $('#dlg').close(); ui.view = 'office'; ui.page = 'orders'; ui.open = v; show('affiliate'); },
   start: v => { const o = orders.find(x => x.no === v); if (o.status !== 'Trial') return; o.status = 'Active'; charge(o, month, day); toast('First payment recorded. Commissions added.'); },
   cancel: v => { orders.find(x => x.no === v).status = 'Canceled'; toast(`${v} canceled. No future commissions.`); },
   next: () => { month++; day = 28; const l = orders.filter(o => o.status === 'Active'); l.forEach(o => charge(o, month, Math.min(o.d, 28))); toast(`${l.length} customers billed for ${monthName(month)}.`); },
@@ -180,18 +207,30 @@ const ACT = {
     changes.unshift(`${r.text}. Requested by ${r.by}, approved by ${ui.act}.`); toast('Approved.'); },
   reject: v => { requests.splice(+v, 1); toast('Request withdrawn.'); },
   close: () => { $('#dlg').close(); },
-  save: () => { const e = onSave(); if (e) { $('#dlg .err').textContent = e; return true; } $('#dlg').close(); }
+  save: () => { const e = onSave(); if (e === DONE) return true; if (e) { $('#dlg .err').textContent = e; return true; } $('#dlg').close(); }
 };
 function loops(a, up) { for (let x = up; x; x = aff(x).up) if (x === a) return true; return false; }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const {act, v} = b.dataset; if (ACT[act](v) === true) return;
-  if (['add-aff', 'add-top', 'add-order', 'move'].includes(act)) return;
+  if (['add-aff', 'add-top', 'add-order', 'buy', 'move'].includes(act)) return;
   render();
   const again = [...document.querySelectorAll(`#affiliate [data-act="${act}"]`)].find(x => x.dataset.v === v); if (again) again.focus({preventScroll: true});
 });
 document.addEventListener('change', e => { if (e.target.id === 'viewas') { ui.me = e.target.value; render(); $('#viewas').focus(); } if (e.target.id === 'actas') { ui.act = e.target.value; toast(`Acting as ${ui.act}.`); } });
-function show(on) { $('#home').hidden = on; $('#affiliate').hidden = !on; on ? $('#tab-affiliate').setAttribute('aria-current', 'page') : $('#tab-affiliate').removeAttribute('aria-current'); if (on) render(); scrollTo(0, 0); }
-$('#tab-affiliate').addEventListener('click', () => show(true));
-$('#home-link').addEventListener('click', () => show(false));
+const TABS = {home: null, builders: '#tab-builders', affiliate: '#tab-affiliate'};
+function show(name) {
+  for (const [k, tab] of Object.entries(TABS)) {
+    $('#' + k).hidden = k !== name;
+    if (tab) k === name ? $(tab).setAttribute('aria-current', 'page') : $(tab).removeAttribute('aria-current');
+  }
+  document.body.classList.toggle('dark', name === 'builders');
+  if (name === 'affiliate') render(); scrollTo(0, 0);
+}
+// Page prices come from PLANS, so the sales page and the demo can't disagree.
+document.querySelectorAll('[data-price]').forEach(el => { el.textContent = '$' + PLANS[el.dataset.price][2] / 100; });
+$('#tab-builders').addEventListener('click', () => show('builders'));
+$('#tab-affiliate').addEventListener('click', () => show('affiliate'));
+$('#home-link').addEventListener('click', () => show('home'));
+$('#see-plans').addEventListener('click', () => { $('#plans').scrollIntoView(); $('#plans').focus({preventScroll: true}); });
 })();

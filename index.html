@@ -39,6 +39,7 @@ h1{font:800 clamp(2.3rem,6vw,4rem)/1.04 "Bricolage Grotesque",sans-serif;letter-
 @media(max-width:520px){.tabs{width:100%}.tabs{gap:8px}.tabs button{flex:1 1 auto;padding:10px 8px;font-size:.94rem}}
 </style>
 <link rel="stylesheet" href="affiliate.css">
+<link rel="stylesheet" href="builders.css">
 </head>
 <body>
 <header><div class="wrap nav">
@@ -46,9 +47,9 @@ h1{font:800 clamp(2.3rem,6vw,4rem)/1.04 "Bricolage Grotesque",sans-serif;letter-
     <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 5h24a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4H19l-8 6v-6H8a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4z" fill="#0F766E"/><path d="M20 12.5l1.8 4.2 4.5.35-3.45 2.95 1.08 4.4L20 26.1l-3.9 2.3 1.08-4.4L13.7 17l4.5-.35L20 12.5z" fill="#F59E0B"/></svg>
     <span><b>BFF</b> Office</span>
   </button>
-  <!-- BuildersBFF and BFF Flooring are placeholders: intentionally no action yet -->
+  <!-- BFF Flooring is a placeholder: intentionally no action yet -->
   <nav class="tabs" aria-label="Apps">
-    <button type="button" aria-disabled="true">BuildersBFF</button>
+    <button type="button" id="tab-builders" class="live">BuildersBFF</button>
     <button type="button" aria-disabled="true">BFF Flooring</button>
     <button type="button" id="tab-affiliate" class="live">Sales Team</button>
   </nav>
@@ -63,6 +64,48 @@ h1{font:800 clamp(2.3rem,6vw,4rem)/1.04 "Bricolage Grotesque",sans-serif;letter-
     <article class="tile builders"><h2>BuildersBFF</h2><p class="who">For home builders</p><p>Construction management for the small residential builder: schedule, bids, subs, expenses, lien waivers, and real-time profit on every job.</p></article>
     <article class="tile"><h2>BFF Flooring</h2><p class="who">For flooring companies</p><p>Run the whole shop from one place: quotes and takeoff, purchase orders, job costing, scheduling, warehouse, and getting paid.</p></article>
   </section>
+</main>
+<main id="builders" hidden>
+  <div class="wrap">
+  <section class="b-hero">
+    <h1>Construction management that <em>thinks like a builder</em></h1>
+    <div><p>Schedule jobs, collect bids, manage subs and know your profit in real time, from your phone or laptop.</p>
+    <button type="button" class="buy" id="see-plans">See plans</button></div>
+  </section>
+  <section id="plans" aria-labelledby="plans-h" tabindex="-1">
+    <h2 id="plans-h">Simple pricing</h2>
+    <p class="sub-h">14-day free trial with no credit card. Month to month, no contract and no setup fee.</p>
+    <div class="plans">
+    <article class="plan">
+      <h3>Solo Builder</h3><p class="for">Running 1 to 5 jobs at a time</p>
+      <p class="price"><b data-price="0"></b>/month</p>
+      <ul><li>Up to 5 active projects</li><li>Every feature included</li><li>Unlimited users, no per-seat fees</li><li>Finished jobs are free</li><li>Email support</li></ul>
+      <button type="button" class="buy" data-act="buy" data-v="0" aria-label="Run a test order for Solo Builder">Run a test order</button>
+    </article>
+    <article class="plan top">
+      <h3>Builder<span>Most Builders</span></h3><p class="for">Multiple crews, multiple jobs</p>
+      <p class="price"><b data-price="1"></b>/month</p>
+      <ul><li>Up to 25 active projects</li><li>Every feature included</li><li>Unlimited users, no per-seat fees</li><li>Finished jobs are free</li><li>Priority support</li></ul>
+      <button type="button" class="buy" data-act="buy" data-v="1" aria-label="Run a test order for Builder">Run a test order</button>
+    </article>
+    <article class="plan">
+      <h3>Enterprise</h3><p class="for">Running more than 25 at once</p>
+      <p class="price"><b>Let's talk</b></p>
+      <ul><li>Unlimited active projects</li><li>Every feature included</li><li>Unlimited users, no per-seat fees</li><li>Finished jobs are free</li><li>Direct line to the developer</li></ul>
+      <button type="button" class="buy" data-act="buy" data-v="5" aria-label="Run a test order for Enterprise">Run a test order</button>
+    </article>
+    </div>
+    <p class="test-note">Test page. Orders are made up and no one is charged.</p>
+  </section>
+  <section aria-labelledby="feat-h">
+    <h2 id="feat-h">Everything you need. Nothing you don't.</h2>
+    <dl class="feats"><div><dt>Schedule</dt><dd>Durations, lead times, critical path and a Gantt chart. Start from 63 pre-built activities.</dd></div><div><dt>Bids</dt><dd>Compare bids side by side and award one with a click. The cost and the sub update for you.</dd></div><div><dt>Real-time profit</dt><dd>See projected margin before you start and actual profit as you build.</dd></div><div><dt>Lien waivers</dt><dd>Sign on-screen or by email. Payment is blocked when a sub's insurance has expired.</dd></div><div><dt>Change orders</dt><dd>Get the client's signature in the field. The contract total updates automatically.</dd></div><div><dt>AI assistant</dt><dd>Say what happened on the job. It reads back the update and waits for your yes.</dd></div></dl>
+  </section>
+  <section class="b-end">
+    <h2>Built by a builder, for builders.</h2>
+    <button type="button" class="buy" data-act="buy" data-v="0">Test the Solo Builder plan</button>
+  </section>
+  </div>
 </main>
 <main class="wrap" id="affiliate" hidden></main>
 <dialog id="dlg" aria-labelledby="dlg-title"></dialog>
