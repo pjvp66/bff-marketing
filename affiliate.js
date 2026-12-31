@@ -23,12 +23,29 @@ const date = (m, d) => M[m % 12] + ' ' + d + ', ' + Math.floor(m / 12);
 const sum = (a, f) => a.reduce((t, x) => t + f(x), 0);
 
 let month = 2026 * 12 + 11, day = 31;
+// Two levels of Account Reps: Level 1 reps are brought on by the Sales Manager, Level 2 reps by a Level 1 rep. Level 2 can't recruit.
+// Each row: ID, name, brought on by, paid by, last 4 or none, company, street, city, W-9 on file, started (month, day in 2026).
 const affs = [
-  ['41827365','Paul',null,'Bank'],['73019482','Maria Lopez','41827365','Bank'],['58264017','Derek Shaw','41827365','PayPal'],
-  ['90637154','Tina Brooks','41827365','PayPal'],['26481793','Sam Carter','73019482','Bank'],['64950328','Nina Patel','73019482','PayPal'],
-  ['37512896','Joe Walsh','58264017','Bank'],['81346075','Kim Reed','26481793','PayPal'],['49078231','Luis Ortega','26481793','Bank'],
-  ['15793640','Beth Cole','37512896','PayPal'],['62805917','Omar Haddad','81346075','Bank'],['30469582','Grace Lin','41827365','Bank']
-].map(([id, name, up, pay]) => ({id, name, up, pay, email: name.toLowerCase().replace(' ', '.') + '@example.com'}));
+  ['41827365','Paul',null,'Bank','4821','','12 Sample St','Miami, FL 33101',1,7,3],
+  ['73019482','Maria Lopez','41827365','Bank','7306','Lopez Sales LLC','48 Example Ave','Orlando, FL 32801',1,7,10],
+  ['58264017','Derek Shaw','41827365','PayPal','','','305 Test Rd','Tampa, FL 33602',1,7,21],
+  ['90637154','Tina Brooks','41827365','PayPal','','Brooks Marketing','77 Demo Ln','Atlanta, GA 30303',1,8,2],
+  ['30469582','Grace Lin','41827365','Bank','1158','','9 Sample Ct','Austin, TX 78701',0,10,5],
+  ['26481793','Sam Carter','73019482','Bank','9042','','210 Example St','Orlando, FL 32803',1,8,14],
+  ['64950328','Nina Patel','73019482','PayPal','','Patel Group','16 Test Blvd','Naples, FL 34102',1,9,1],
+  ['81346075','Kim Reed','73019482','PayPal','','','530 Demo Dr','Ocala, FL 34470',0,9,19],
+  ['37512896','Joe Walsh','58264017','Bank','6617','Walsh Supply','84 Sample Way','Tampa, FL 33609',1,8,28],
+  ['15793640','Beth Cole','58264017','PayPal','','','21 Example Pl','Sarasota, FL 34236',1,10,2],
+  ['49078231','Luis Ortega','90637154','Bank','3380','','640 Test St','Macon, GA 31201',1,10,12],
+  ['62805917','Omar Haddad','90637154','Bank','2294','Haddad Floors','3 Demo Cir','Athens, GA 30601',0,10,20]
+].map(([id, name, up, type, last4, company, street, city, w9, m, d], i) => {
+  const email = name.toLowerCase().replace(' ', '.') + '@example.com';
+  return {id, name, up, email, phone: `(555) 555-01${String(i + 10)}`, company, street, city, w9: !!w9, m: 2026 * 12 + m, d,
+    pay: type === 'Bank' ? {type, holder: name, bank: 'Sample Bank', kind: 'Checking', last4} : {type, email}};
+});
+const level = id => id === MGR ? 0 : aff(id).up === MGR ? 1 : 2;
+const levelName = id => ['Sales Manager', 'Level 1 Account Rep', 'Level 2 Account Rep'][level(id)];
+const repsOf = id => affs.filter(a => a.up === id);
 const aff = id => affs.find(a => a.id === id);
 const nm = id => id ? aff(id).name : 'Company';
 const orders = [], pays = [], requests = [], changes = [];
@@ -54,7 +71,7 @@ orders.find(o => o.no === 'BFF-268541').status = 'Canceled';
 for (let i = pays.length - 1; i >= 0; i--) if (pays[i].o.no === 'BFF-268541' && pays[i].m === month) pays.splice(i, 1);
 for (const p of pays) if (p.m < month) p.splits.forEach(s => s.paid = !!s.id);
 
-const ui = {view: 'aff', page: 'overview', me: '41827365', open: null, act: 'Paul'};
+const ui = {view: 'aff', page: 'overview', me: '41827365', open: null, act: 'Paul', rep: null};
 const good = () => pays.filter(p => !p.refunded);
 const earned = (id, f = () => true) => sum(good(), p => sum(p.splits.filter(s => s.id === id && f(p, s)), s => s.amt));
 // Charge Back: commission already paid on a refunded sale comes out of that person's next payment.
@@ -69,37 +86,59 @@ const stat = (l, v, hi) => `<div class="stat ${hi ? 'hi' : ''}"><span>${l}</span
 const table = (heads, rows, empty) => rows.length ? `<div class="tw"><table><thead><tr>${heads.map(h => `<th class="${h[0] === '>' ? 'n' : ''}">${h.replace('>', '')}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>` : `<p class="muted">${empty}</p>`;
 const plan = o => `${PLANS[o.plan][0]}, ${PLANS[o.plan][1]}${o.annual ? ', annual' : ''}`;
 const options = (list, sel) => list.map(([v, t]) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(t)}</option>`).join('');
+const upOpts = () => options(affs.filter(a => level(a.id) < 2).map(a => [a.id, `${a.name}, ${levelName(a.id)}`]));
 const repOpts = () => options(affs.filter(a => a.id !== MGR).map(a => [a.id, `${a.name}, ${a.id}`]));
 const affOpts = sel => options(affs.map(a => [a.id, `${a.name}, ${a.id === MGR ? 'Sales Manager' : a.id}`]), sel);
 
-function tree(id, me) {
-  // The Sales Manager and back office (me = null) see every line; an Account Rep sees only the reps they brought on.
-  return affs.filter(a => a.up === id).map(a => {
-    const amt = me ? earned(me, p => p.splits[1].id === a.id) : earned(a.id);
-    const line = `<b>${esc(a.name)}</b><span class="muted small">${a.id}</span><span class="muted small">${active(a.id)} paying</span><span class="amt">${usd(amt)}</span>`;
-    const deeper = (!me || me === MGR) && affs.some(x => x.up === a.id);
-    return deeper ? `<details><summary>${line}</summary>${tree(a.id, me)}</details>` : `<div class="leaf">${line}</div>`;
-  }).join('');
+const lnk = (a) => `<button class="lnk" data-act="rep" data-v="${a.id}">${esc(a.name)}</button>`;
+const salesOf = id => sum(good().filter(p => p.o.seller === id), p => p.amt);
+// me = who is looking; null = back office, which sees each rep's total earnings.
+function repTable(list, me, empty) {
+  const top = list.some(a => level(a.id) === 1);
+  return table(['Name', 'ID', ...(top ? ['>Level 2 reps'] : []), '>Paying customers', '>Total sales', me ? '>I earned' : '>They earned'],
+    list.map(a => `<tr><td>${lnk(a)}</td><td>${a.id}</td>${top ? `<td class="n">${repsOf(a.id).length}</td>` : ''}<td class="n">${active(a.id)}</td><td class="n">${usd(salesOf(a.id))}</td><td class="n">${usd(me ? earned(me, p => p.splits[1].id === a.id) : earned(a.id))}</td></tr>`), empty);
+}
+const dl = rows => `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v ? esc(v) : '<span class="muted">Not added yet</span>'}</dd>`).join('')}</dl>`;
+const details = a => dl([['Email', a.email], ['Phone', a.phone], ['Company', a.company], ['Address', [a.street, a.city].filter(Boolean).join(', ')], ['Started', date(a.m, a.d)], ['Tax form', a.w9 ? 'W-9 on file' : 'W-9 needed']]);
+const payInfo = a => !a.pay ? '<p class="muted" style="margin:0">Not added yet</p>' : a.pay.type === 'Bank'
+  ? dl([['Paid by', 'Bank account'], ['Name on account', a.pay.holder], ['Bank', a.pay.bank], ['Account', `${a.pay.kind}, ending in ${a.pay.last4}`]])
+  : dl([['Paid by', 'PayPal'], ['PayPal email', a.pay.email]]);
+const customers = id => table(['Customer','Plan','Status','>Price'], orders.filter(o => o.seller === id).map(o => `<tr><td>${esc(o.co)}</td><td>${plan(o)}</td><td>${pill(o.status)}</td><td class="n">${usd(priceOf(o))}${per(o)}</td></tr>`), 'No customers yet.');
+function commissions(id) {
+  const line = (m, d, p, how, st, amt) => ({m, d, html: `<tr><td class="nw">${date(m, d)}</td><td>${PLANS[p.o.plan][0]}</td><td class="nw">${how}</td><td>${pill(st)}</td><td class="n">${usd(amt)}</td></tr>`});
+  const as = (p, s) => `${s.role === 2 && p.o.seller === MGR ? 'Extra on own sale' : ROLES[s.role]}, ${RATES[s.role]}%`;
+  const rows = [...backs(id).map(({p, s}) => line(p.rm, p.rd, p, `Charge Back, ${p.o.no}`, s.settled ? 'Applied' : 'Next payment', -s.amt)),
+    ...pays.flatMap(p => p.splits.filter(s => s.id === id && (!p.refunded || s.paid)).map(s => line(p.m, p.d, p, as(p, s), s.paid ? 'Paid' : 'Pending', s.amt)))]
+    .sort((x, y) => y.m - x.m || y.d - x.d).map(x => x.html);
+  return table(['Date','App','Earned as','Status','>Amount'], rows, 'No commissions yet.');
+}
+const card = (h, body, note) => `<section class="card"><h2>${h}</h2>${note ? `<p class="muted">${note}</p>` : ''}${body}</section>`;
+
+// A rep's profile. The Sales Manager and back office (me = null) see payment details; a Level 1 rep sees everything else.
+const canSee = (me, id) => me === null || me === MGR || aff(id).up === me;
+function profile(id, me) {
+  const a = aff(id), up = aff(a.up), office = me === null, first = esc(a.name.split(' ')[0]);
+  const back = up && up.id !== MGR && up.id !== me ? ['rep', up.id, `Back to ${esc(up.name)}`] : ['rep', '', office ? 'Back to all reps' : 'Back to my page'];
+  return `<button class="lnk back" data-act="${back[0]}" data-v="${back[1]}">${back[2]}</button>
+  <h1>${esc(a.name)}</h1><p class="muted">${levelName(id)}, ID ${id}${up ? `. Brought on by ${esc(up.name)}` : ''}.</p>
+  <div class="stats">${stat('Paying customers', active(id))}${stat('Total sales', usd(salesOf(id)))}${stat(`${first} earned`, usd(earned(id)))}${office ? stat('Waiting to be paid', usd(Math.max(0, balance(id))), 1) : stat('I earned from their sales', usd(earned(me, p => p.splits[1].id === id)), 1)}</div>
+  <div class="two">${card('Details', details(a) + (office ? `<div class="acts" style="margin-top:16px"><button class="btn alt" data-act="w9" data-v="${id}">${a.w9 ? 'Mark W-9 as needed' : 'Mark W-9 on file'}</button></div>` : ''))}${office || me === MGR ? card('Getting paid', payInfo(a), `Only ${id === MGR ? '' : `${first}, `}the Sales Manager and the back office can see this.`) : ''}</div>
+  ${level(id) === 1 ? card('Level 2 reps', repTable(repsOf(id), me, 'No Level 2 reps yet.'), `Reps ${first} brought on. Click a name to see their page.`) : ''}
+  ${card('Customers', customers(id))}${card('Commissions', commissions(id))}`;
 }
 
 function affPage() {
-  const me = aff(ui.me), boss = me.id === MGR, mine = orders.filter(o => o.seller === me.id);
-  const line = (m, d, p, s, how, st, amt) => ({m, d, html: `<tr><td class="nw">${date(m, d)}</td><td>${PLANS[p.o.plan][0]}</td><td class="nw">${how}</td><td>${pill(st)}</td><td class="n">${usd(amt)}</td></tr>`});
-  const as = (p, s) => `${s.role === 2 && p.o.seller === MGR ? 'Extra on own sale' : ROLES[s.role]}, ${RATES[s.role]}%`;
-  const rows = [...backs(me.id).map(({p, s}) => line(p.rm, p.rd, p, s, `Charge Back, ${p.o.no}`, s.settled ? 'Applied' : 'Next payment', -s.amt)),
-    ...pays.flatMap(p => p.splits.filter(s => s.id === me.id && (!p.refunded || s.paid)).map(s => line(p.m, p.d, p, s, as(p, s), s.paid ? 'Paid' : 'Pending', s.amt)))]
-    .sort((x, y) => y.m - x.m || y.d - x.d).map(x => x.html);
-  const team = tree(me.id, me.id);
+  if (ui.rep && canSee(ui.me, ui.rep)) return profile(ui.rep, ui.me);
+  const me = aff(ui.me), lv = level(me.id);
+  const how = [[['I sell it myself', 30], ['A Level 1 rep sells it', 15], ['A Level 2 rep sells it', 10]], [['I sell it myself', 15], ['A Level 2 rep I brought on sells it', 5]], [['I sell it myself', 15]]][lv];
   return `<div class="row"><h1>${esc(me.name)}</h1><label class="inline">View as <select id="viewas">${affOpts(me.id)}</select></label></div>
-  <p class="muted">${boss ? 'Sales Manager' : 'Account Rep'}, ID ${me.id}${me.up ? `. Brought on by ${esc(nm(me.up))}` : ''}. Paid by ${me.pay === 'Bank' ? 'bank transfer' : 'PayPal'}.</p>
+  <p class="muted">${levelName(me.id)}, ID ${me.id}${me.up ? `. Brought on by ${esc(nm(me.up))}` : ''}.</p>
   <div class="stats">${stat('Waiting to be paid', usd(Math.max(0, balance(me.id))), 1)}${stat('Paid so far', usd(earned(me.id, (p, s) => s.paid) + owed(me.id)))}${stat('Earned in ' + monthName(month), usd(earned(me.id, p => p.m === month)))}${stat('My paying customers', active(me.id))}</div>
-  <section class="card"><h2>My referral link</h2><p class="muted">Sample only. This link doesn't work yet.</p><div class="linkbox"><code>bffoffice.example/?ref=${me.id}</code></div>
-  <div class="acts" style="margin-top:16px"><button class="btn" data-act="add-order">Test a new customer</button><button class="btn alt" data-act="add-aff">Test a new Account Rep</button></div></section>
-  <section class="card"><h2>How I earn</h2><p class="muted">Every month a customer pays, for as long as they stay. Annual plans pay commission on the full year up front. Free trials and sign-ups don't pay.</p>
-  ${table(['Who makes the sale','>I earn','>On the $' + PLANS[0][2] / 100 + ' plan'], (boss ? [['I sell it myself', RATES[0] + RATES[1] + RATES[2]], ['An Account Rep I brought on', RATES[0] + RATES[2]], ['Any other Account Rep', RATES[0]]] : [['I sell it myself', RATES[1]], ['An Account Rep I brought on', RATES[2]]]).map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}%</td><td class="n">${usd(PLANS[0][2] * r[1] / 100)}</td></tr>`))}</section>
-  <section class="card"><h2>My customers</h2>${table(['Customer','Plan','Status','>Price'], mine.map(o => `<tr><td>${esc(o.co)}</td><td>${plan(o)}</td><td>${pill(o.status)}</td><td class="n">${usd(priceOf(o))}${per(o)}</td></tr>`), 'No customers yet.')}</section>
-  <section class="card"><h2>My team</h2><p class="muted">${boss ? 'Every Account Rep. Open a name to see who they brought on.' : 'Account Reps I brought on.'} Amounts are what I earned from their own sales.</p><div class="tree">${team || '<p class="muted">No Account Reps yet.</p>'}</div></section>
-  <section class="card"><h2>My commissions</h2>${table(['Date','App','Earned as','Status','>Amount'], rows, 'No commissions yet.')}</section>`;
+  ${lv < 2 ? card(lv ? 'My reps' : 'Level 1 reps', repTable(repsOf(me.id), me.id, 'No reps yet.') + `<div class="acts" style="margin-top:16px"><button class="btn" data-act="add-aff">Test a new Level ${lv + 1} rep</button></div>`, lv ? 'Level 2 reps I brought on. Click a name to see their page.' : 'Click a name to see their page and their Level 2 reps.') : ''}
+  <div class="two">${card('My details', details(me) + '<div class="acts" style="margin-top:16px"><button class="btn alt" data-act="edit-me">Edit my details</button></div>')}${card('How I get paid', payInfo(me) + `<div class="acts" style="margin-top:16px"><button class="btn alt" data-act="edit-pay">${me.pay ? 'Change' : 'Add'} bank or PayPal</button></div>`, lv ? 'Only I, the Sales Manager and the back office can see this.' : 'Only I and the back office can see this.')}</div>
+  ${card('My referral link', `<div class="linkbox"><code>bffoffice.example/?ref=${me.id}</code></div><div class="acts" style="margin-top:16px"><button class="btn" data-act="add-order">Test a new customer</button></div>`, "Sample only. This link doesn't work yet.")}
+  ${card('How I earn', table(['Who makes the sale','>I earn','>On the $' + PLANS[0][2] / 100 + ' plan'], how.map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}%</td><td class="n">${usd(PLANS[0][2] * r[1] / 100)}</td></tr>`)), "Every month a customer pays, for as long as they stay. Annual plans pay commission on the full year up front. Free trials and sign-ups don't pay.")}
+  ${card('My customers', customers(me.id))}${card('My commissions', commissions(me.id))}`;
 }
 
 function overview() {
@@ -130,13 +169,14 @@ function ledger() {
   return `<h1>Ledger</h1><p class="muted">Acting as ${ui.act}. Switch managers on Overview.</p>
   <div class="two"><section class="card"><h2>Totals</h2><p class="muted">All payments since Sep 2026, without refunds.</p><table><tbody>${line('Customer payments', sales)}${RATES.map((r, i) => line(`${ROLES[i]}, ${r}%`, -lv(i))).join('')}${line('Company keeps', sales - com, 1)}</tbody></table><p class="muted small" style="margin:12px 0 0">Before card fees and the cost of running the apps.</p></section>
   <section class="card"><h2>Waiting for approval</h2>${requests.length ? requests.map((r, i) => `<div style="border-top:1px solid var(--line);padding:12px 0"><p style="margin:0 0 8px">${esc(r.text)}. Requested by ${r.by}.</p><div class="acts"><button class="btn" data-act="approve" data-v="${i}" ${r.by === ui.act ? 'disabled' : ''}>Approve as ${ui.act}</button><button class="btn alt" data-act="reject" data-v="${i}">Withdraw</button></div>${r.by === ui.act ? '<p class="small muted" style="margin:8px 0 0">A different manager has to approve this.</p>' : ''}</div>`).join('') : '<p class="muted">Nothing is waiting.</p>'}</section></div>
-  <section class="card"><h2>Commissions to pay</h2><p class="muted">Send the money by bank or PayPal, then mark it paid here. This demo doesn't move money.</p>${table(['Name','ID','Paid by',...(cb ? ['>Earned','>Charge Back'] : []),'>To pay',''], due.map(a => { const v = balance(a.id); return `<tr><td>${esc(a.name)}</td><td>${a.id}</td><td>${a.pay}</td>${cb ? `<td class="n">${usd(unpaid(a.id))}</td><td class="n">${owed(a.id) ? usd(-owed(a.id)) : '$0.00'}</td>` : ''}<td class="n"><b>${usd(Math.max(0, v))}</b>${v < 0 ? `<br><span class="small muted">${usd(-v)} carries over</span>` : ''}</td><td class="n">${v > 0 ? `<button class="lnk" data-act="payout" data-v="${a.id}">Mark paid</button>` : ''}</td></tr>`; }), 'Everyone is paid up.')}</section>
+  <section class="card"><h2>Commissions to pay</h2><p class="muted">Send the money by bank or PayPal, then mark it paid here. This demo doesn't move money.</p>${table(['Name','ID','Paid by',...(cb ? ['>Earned','>Charge Back'] : []),'>To pay',''], due.map(a => { const v = balance(a.id); return `<tr><td>${esc(a.name)}</td><td>${a.id}</td><td class="nw">${!a.pay ? '<span class="muted">Not added yet</span>' : a.pay.type === 'Bank' ? `Bank, ${a.pay.last4}` : 'PayPal'}</td>${cb ? `<td class="n">${usd(unpaid(a.id))}</td><td class="n">${owed(a.id) ? usd(-owed(a.id)) : '$0.00'}</td>` : ''}<td class="n"><b>${usd(Math.max(0, v))}</b>${v < 0 ? `<br><span class="small muted">${usd(-v)} carries over</span>` : ''}</td><td class="n">${v > 0 && a.pay ? `<button class="lnk" data-act="payout" data-v="${a.id}">Mark paid</button>` : ''}</td></tr>`; }), 'Everyone is paid up.')}</section>
   <section class="card"><h2>Payment by payment</h2><p class="muted">Commissions are shown by ID.</p>${table(['Date','Order #','>Paid','Sales Manager','Seller','Brought on the seller','>Company keeps',''], [...pays].sort((a, b) => b.m - a.m || b.d - a.d || b.no - a.no).map(p => `<tr><td class="nw">${date(p.m, p.d)}</td><td class="nw">${p.o.no}</td><td class="n">${usd(p.amt)}</td>${p.splits.map(s => `<td class="nw">${p.refunded ? '-' : s.id ? `${usd(s.amt)}<br><span class="small muted">${s.id}</span>` : '<span class="muted">Company</span>'}</td>`).join('')}<td class="n">${p.refunded ? '$0.00' : usd(p.amt - sum(p.splits.filter(s => s.id), s => s.amt))}</td><td class="n">${p.refunded ? pill('Refunded') : pending(p) ? pill('Pending') : `<button class="lnk" data-act="refund" data-v="${p.no}">Refund</button>`}</td></tr>`))}<p class="muted small" style="margin:12px 0 0">If commission on a refunded payment was already paid out, a Charge Back applies to the next payment.</p></section>
   <section class="card"><h2>Account changes</h2><p class="muted">Correct who brought on an Account Rep. It applies to future payments only.</p><button class="btn alt" data-act="move">Move an Account Rep</button>${changes.length ? `<ul>${changes.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}</section>`;
 }
 function repsPage() {
-  const b = aff(MGR);
-  return `<div class="row"><h1>Account Reps</h1><button class="btn" data-act="add-top">Add Account Rep</button></div><p class="muted">Open a name to see who they brought on. Amounts are total commissions earned.</p><section class="card tree"><details open><summary><b>${esc(b.name)}</b><span class="pill good">Sales Manager</span><span class="muted small">${b.id}</span><span class="muted small">${active(b.id)} paying</span><span class="amt">${usd(earned(b.id))}</span></summary>${tree(b.id, null)}</details></section>`;
+  if (ui.rep) return profile(ui.rep, null);
+  return `<div class="row"><h1>Account Reps</h1><button class="btn" data-act="add-top">Add Level 1 rep</button></div><p class="muted">Click a name to see their page and their Level 2 reps.</p>
+  ${card('Sales Manager', repTable([aff(MGR)], null))}${card('Level 1 reps', repTable(repsOf(MGR), null))}`;
 }
 const PAGES = {overview: ['Overview', overview], orders: ['Orders', ordersPage], ledger: ['Ledger', ledger], reps: ['Account Reps', repsPage]};
 function render() {
@@ -155,12 +195,43 @@ const field = (id, l, type = 'text') => `<label>${l}<input id="${id}" type="${ty
 const newNo = (len, taken) => { let n; do n = String(Math.floor(10 ** (len - 1) + Math.random() * 9 * 10 ** (len - 1))); while (taken(n)); return n; };
 const badEmail = e => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 function addAff(up) {
-  dialog('New Account Rep', `Brought on by ${esc(nm(up))}. Joining is free.`, field('f-name', 'Full name') + field('f-email', 'Email', 'email') + `<label>Paid by<select id="f-pay"><option>Bank</option><option>PayPal</option></select></label>`, 'Add Account Rep', () => {
-    const name = val('f-name'), email = val('f-email').toLowerCase();
-    if (!name) return 'Enter a name.'; if (badEmail(email)) return 'Enter a valid email.';
+  if (level(up) > 1) return;
+  dialog(`New Level ${level(up) + 1} rep`, `Brought on by ${esc(nm(up))}. Joining is free. They add the rest of their details on their own page.`, field('f-name', 'Full name') + field('f-email', 'Email', 'email') + field('f-phone', 'Phone (optional)', 'tel'), 'Add rep', () => {
+    const name = val('f-name'), email = val('f-email').toLowerCase(), phone = val('f-phone');
+    if (!name) return 'Enter a name.'; if (badEmail(email)) return 'Enter a valid email.'; if (phone && badPhone(phone)) return 'Enter a phone number with area code.';
     if (affs.some(a => a.email === email)) return 'That email already has an account.';
-    const id = newNo(8, n => aff(n)); affs.push({id, name, email, up, pay: val('f-pay')}); toast(`${name} added with ID ${id}.`);
+    const id = newNo(8, n => aff(n)); affs.push({id, name, email, phone, up, company: '', street: '', city: '', w9: false, m: month, d: day, pay: null}); toast(`${name} added with ID ${id}.`);
   });
+}
+const badPhone = t => t.replace(/\D/g, '').length < 10;
+const fill = (id, v) => { $('#' + id).value = v || ''; };
+function editMe() {
+  const a = aff(ui.me);
+  dialog('My details', 'Demo only. Please use made-up details.', field('f-name', 'Full name') + field('f-email', 'Email', 'email') + field('f-phone', 'Phone', 'tel') + field('f-co', 'Company name (optional)') + field('f-street', 'Street address') + field('f-city', 'City, state and ZIP'), 'Save', () => {
+    const name = val('f-name'), email = val('f-email').toLowerCase();
+    if (!name) return 'Enter a name.'; if (badEmail(email)) return 'Enter a valid email.'; if (badPhone(val('f-phone'))) return 'Enter a phone number with area code.';
+    if (!val('f-street') || !val('f-city')) return 'Enter your full mailing address.';
+    if (affs.some(x => x !== a && x.email === email)) return 'That email already has an account.';
+    Object.assign(a, {name, email, phone: val('f-phone'), company: val('f-co'), street: val('f-street'), city: val('f-city')}); toast('Details saved.');
+  });
+  [['f-name', a.name], ['f-email', a.email], ['f-phone', a.phone], ['f-co', a.company], ['f-street', a.street], ['f-city', a.city]].forEach(x => fill(...x));
+}
+// Only the last 4 digits of the account are kept, and only until the page reloads. The routing number is checked, not kept.
+function payFields() { const bank = val('f-type') === 'Bank'; $('#f-bank').hidden = !bank; $('#f-paypal').hidden = bank; }
+function editPay() {
+  const a = aff(ui.me), p = a.pay || {};
+  dialog('How I get paid', 'Demo only. Please use made-up details, not a real account.', `<label>Pay me by<select id="f-type">${options([['Bank', 'Bank account'], ['PayPal', 'PayPal']], p.type)}</select></label>
+    <div id="f-bank">${field('f-holder', 'Name on account')}${field('f-bankname', 'Bank name')}<label>Account type<select id="f-kind">${options([['Checking', 'Checking'], ['Savings', 'Savings']], p.kind)}</select></label>${field('f-routing', 'Routing number, 9 digits')}${field('f-acct', 'Account number')}</div>
+    <div id="f-paypal">${field('f-ppemail', 'PayPal email', 'email')}</div>`, 'Save', () => {
+    if (val('f-type') === 'PayPal') { if (badEmail(val('f-ppemail'))) return 'Enter a valid PayPal email.'; a.pay = {type: 'PayPal', email: val('f-ppemail').toLowerCase()}; }
+    else {
+      if (!val('f-holder') || !val('f-bankname')) return 'Enter the name on the account and the bank.';
+      if (!/^\d{9}$/.test(val('f-routing'))) return 'The routing number needs 9 digits.'; if (!/^\d{4,17}$/.test(val('f-acct'))) return 'The account number needs 4 to 17 digits.';
+      a.pay = {type: 'Bank', holder: val('f-holder'), bank: val('f-bankname'), kind: val('f-kind'), last4: val('f-acct').slice(-4)};
+    }
+    toast('Payment details saved.');
+  });
+  fill('f-holder', p.holder || a.name); fill('f-bankname', p.bank); fill('f-ppemail', p.type === 'PayPal' ? p.email : ''); payFields();
 }
 // One order form for both pages. From a sales page the plan is set and the tester picks who made the sale.
 const DONE = {};
@@ -209,27 +280,28 @@ function receipt(o) {
   $('#dlg .btn').focus();
 }
 const ACT = {
-  view: v => { ui.view = v; }, page: v => { ui.page = v; ui.open = null; scrollTo(0, 0); }, open: v => { ui.open = ui.open === v ? null : v; },
+  view: v => { ui.view = v; ui.rep = null; }, rep: v => { ui.rep = v || null; scrollTo(0, 0); }, page: v => { ui.page = v; ui.open = null; ui.rep = null; scrollTo(0, 0); }, open: v => { ui.open = ui.open === v ? null : v; },
+  'edit-me': editMe, 'edit-pay': editPay, w9: v => { const a = aff(v); a.w9 = !a.w9; toast(`${a.name}: W-9 ${a.w9 ? 'on file' : 'needed'}.`); },
   'add-aff': () => addAff(ui.me), 'add-top': () => addAff(MGR),
   'add-order': () => newOrder(ui.me), buy: v => newOrder(null, parseInt(v, 10), v.endsWith('a')),
   call: () => bookCall(),
-  'see-order': v => { $('#dlg').close(); ui.view = 'office'; ui.page = 'orders'; ui.open = v; show('affiliate'); },
+  'see-order': v => { $('#dlg').close(); ui.view = 'office'; ui.page = 'orders'; ui.open = v; ui.rep = null; show('affiliate'); },
   start: v => { const o = orders.find(x => x.no === v); if (o.status !== 'Trial') return; o.status = 'Active'; charge(o, month, day); toast('First payment recorded. Commissions added.'); },
   cancel: v => { orders.find(x => x.no === v).status = 'Canceled'; toast(`${v} canceled. No future commissions.`); },
   next: () => { month++; day = 28; const l = orders.filter(o => o.status === 'Active' && (!o.annual || month - Math.max(...pays.filter(p => p.o === o).map(p => p.m)) >= 12)); l.forEach(o => charge(o, month, Math.min(o.d, 28))); toast(`${l.length} customers billed for ${monthName(month)}.`); },
-  payout: v => { const t = balance(v), back = owed(v); if (t <= 0) return;
+  payout: v => { const t = balance(v), back = owed(v); if (t <= 0 || !aff(v).pay) return;
     good().forEach(p => p.splits.forEach(s => { if (s.id === v) s.paid = true; })); backs(v).forEach(x => { x.s.settled = true; });
     toast(`${usd(t)} marked paid to ${nm(v)}${back ? `, after a ${usd(back)} Charge Back` : ''}.`); },
   refund: v => { const p = pays.find(x => x.no === +v); requests.push({type: 'refund', p, by: ui.act, text: `Refund ${usd(p.amt)} on ${p.o.no}, paid ${date(p.m, p.d)}`}); toast('Refund requested. A second manager has to approve it.'); },
-  move: () => dialog('Move an Account Rep', 'A second manager has to approve this.', `<label>Account Rep<select id="f-a">${repOpts()}</select></label><label>Brought on by<select id="f-up">${affOpts()}</select></label>`, 'Request change', () => {
+  move: () => dialog('Move an Account Rep', 'A second manager has to approve this.', `<label>Account Rep<select id="f-a">${repOpts()}</select></label><label>Brought on by<select id="f-up">${upOpts()}</select></label>`, 'Request change', () => {
     const a = val('f-a'), up = val('f-up');
     if (aff(a).up === up) return 'That is already who brought them on.';
-    if (loops(a, up)) return "An Account Rep can't be placed under themselves or their own team.";
+    if (badMove(a, up)) return badMove(a, up);
     if (requests.some(r => r.a === a)) return 'A change for this Account Rep is already waiting.';
     requests.push({type: 'move', a, up, by: ui.act, text: `Move ${nm(a)} from ${nm(aff(a).up)} to ${nm(up)}`}); toast('Change requested. A second manager has to approve it.');
   }),
   approve: v => { const r = requests[+v]; if (!r || r.by === ui.act) return;
-    if (r.type === 'move' && loops(r.a, r.up)) { toast("This would place an Account Rep under their own team, so it can't be approved."); return; }
+    if (r.type === 'move' && badMove(r.a, r.up)) { toast(badMove(r.a, r.up)); return; }
     requests.splice(+v, 1);
     if (r.type === 'refund') Object.assign(r.p, {refunded: true, rm: month, rd: day}); else aff(r.a).up = r.up;
     changes.unshift(`${r.text}. Requested by ${r.by}, approved by ${ui.act}.`); const back = r.type === 'refund' ? sum(r.p.splits.filter(s => s.paid), s => s.amt) : 0; toast(back ? `Approved. ${usd(back)} Charge Back applies to the next payments.` : 'Approved.'); },
@@ -237,15 +309,21 @@ const ACT = {
   close: () => { $('#dlg').close(); },
   save: () => { const e = onSave(); if (e === DONE) return true; if (e) { $('#dlg .err').textContent = e; return true; } $('#dlg').close(); }
 };
-function loops(a, up) { for (let x = up; x; x = aff(x).up) if (x === a) return true; return false; }
+// Keeps the team to two levels.
+function badMove(a, up) {
+  if (a === up) return "A rep can't be placed under themselves.";
+  if (level(up) > 1) return "Level 2 reps can't have reps under them.";
+  if (up !== MGR && repsOf(a).length) return `${nm(a)} has Level 2 reps, so they need to stay at Level 1.`;
+  return '';
+}
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const {act, v} = b.dataset; if (ACT[act](v) === true) return;
-  if (['add-aff', 'add-top', 'add-order', 'buy', 'call', 'move'].includes(act)) return;
+  if (['add-aff', 'add-top', 'edit-me', 'edit-pay', 'add-order', 'buy', 'call', 'move'].includes(act)) return;
   render();
   const again = [...document.querySelectorAll(`#affiliate [data-act="${act}"]`)].find(x => x.dataset.v === v); if (again) again.focus({preventScroll: true});
 });
-document.addEventListener('change', e => { if (e.target.id === 'viewas') { ui.me = e.target.value; render(); $('#viewas').focus(); } if (e.target.id === 'actas') { ui.act = e.target.value; toast(`Acting as ${ui.act}.`); } });
+document.addEventListener('change', e => { if (e.target.id === 'f-type') payFields(); if (e.target.id === 'viewas') { ui.me = e.target.value; ui.rep = null; render(); $('#viewas').focus(); } if (e.target.id === 'actas') { ui.act = e.target.value; toast(`Acting as ${ui.act}.`); } });
 const TABS = {home: null, builders: '#tab-builders', flooring: '#tab-flooring', affiliate: '#tab-affiliate'};
 function show(name) {
   for (const [k, tab] of Object.entries(TABS)) {
@@ -266,7 +344,7 @@ prices('');
 document.querySelectorAll('[data-bill]').forEach(b => b.addEventListener('click', () => prices(b.dataset.bill)));
 $('#tab-flooring').addEventListener('click', () => show('flooring'));
 $('#tab-builders').addEventListener('click', () => show('builders'));
-$('#tab-affiliate').addEventListener('click', () => show('affiliate'));
+$('#tab-affiliate').addEventListener('click', () => { ui.rep = null; show('affiliate'); });
 $('#home-link').addEventListener('click', () => show('home'));
 document.querySelectorAll('[data-plans]').forEach(b => b.addEventListener('click', () => { const s = $(b.dataset.plans); s.scrollIntoView(); s.focus({preventScroll: true}); }));
 })();

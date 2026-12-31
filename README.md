@@ -11,6 +11,8 @@ Private interim sales and marketing test site for BuildersBFF and BFF Flooring.
 - Sales Manager (one, over everyone): 10% of every subscription.
 - Seller: 15% of their own subscriptions.
 - Whoever brought on the seller: 5%, one step up only.
+- Two levels of Account Reps: Level 1 (brought on by the Sales Manager) and Level 2 (brought on by a Level 1 rep). Level 2 can't recruit.
+- Reps see full profiles of the reps they brought on, except payment details. Those show only to the rep, the Sales Manager and the back office. The demo keeps only the last 4 digits, in memory.
 - The Sales Manager earns all 30% on a personal sale.
 - Free trials and sign-ups pay nothing.
 - Charge Back: when a payment is refunded, commission already paid out comes out of each person's next payment. If they owe more than they are due, the rest carries over.
