@@ -8,11 +8,10 @@ const ROLES = ['Sales Manager', 'Seller', 'Brought on the seller'];
 const MGR = '41827365';
 const PLANS = [
   ['BuildersBFF', 'Up to 5 active jobs', 11900], ['BuildersBFF', 'Up to 25 active jobs', 23900],
-  ['BFF Flooring', 'Solo', 5900], ['BFF Flooring', 'Team', 11900], ['BFF Flooring', 'Pro', 23900],
-  ['BuildersBFF', 'Enterprise', null]]; // Enterprise has no list price; each order stores its own.
+  ['BFF Flooring', 'Solo', 5900], ['BFF Flooring', 'Team', 11900], ['BFF Flooring', 'Pro', 23900]]; // Enterprise has no price here; its button books a call.
 const YEAR = 10; // An annual plan costs 10 months. Commission is paid on the full year up front.
 const FLOORING = [2, 3, 4];
-const priceOf = o => (o.price || PLANS[o.plan][2]) * (o.annual ? YEAR : 1);
+const priceOf = o => PLANS[o.plan][2] * (o.annual ? YEAR : 1);
 const per = o => o.annual ? '/yr' : '/mo';
 const MANAGERS = ['Paul', 'Allan', 'Randy'];
 const $ = s => document.querySelector(s);
@@ -165,15 +164,14 @@ function addAff(up) {
 }
 // One order form for both pages. From a sales page the plan is set and the tester picks who made the sale.
 const DONE = {};
-const TITLES = {0: 'Solo Builder', 1: 'Builder', 2: 'Solo', 3: 'Team', 4: 'Pro', 5: 'Enterprise'};
+const TITLES = {0: 'Solo Builder', 1: 'Builder', 2: 'Solo', 3: 'Team', 4: 'Pro'};
 function newOrder(seller, fixed, annual) {
-  const page = fixed !== undefined, custom = page && PLANS[fixed][2] === null;
-  const choices = PLANS.flatMap((p, i) => p[2] === null ? [] : [[String(i), `${p[0]}, ${p[1]}: ${usd(p[2])}/mo`],
+  const page = fixed !== undefined;
+  const choices = PLANS.flatMap((p, i) => [[String(i), `${p[0]}, ${p[1]}: ${usd(p[2])}/mo`],
     ...(FLOORING.includes(i) ? [[i + 'a', `${p[0]}, ${p[1]}, annual: ${usd(p[2] * YEAR)}/yr`]] : [])]);
   dialog(page ? `Test order: ${TITLES[fixed]}${annual ? ', annual' : ''}` : 'Test a new customer',
-    page ? `${custom ? 'Enterprise has no set price, so enter one to test.' : `${usd(priceOf({plan: fixed, annual}))} a ${annual ? 'year' : 'month'}.`} No one is charged.` : `${esc(nm(seller))} gets credit for this sale.`,
+    page ? `${usd(priceOf({plan: fixed, annual}))} a ${annual ? 'year' : 'month'}. No one is charged.` : `${esc(nm(seller))} gets credit for this sale.`,
     field('f-co', 'Company name') + field('f-name', 'Contact name') + field('f-email', 'Email', 'email')
-    + (custom ? '<label>Monthly price, in dollars<input id="f-price" type="text" inputmode="decimal" autocomplete="off"></label>' : '')
     + (page ? `<label>Sold by<select id="f-seller">${affOpts(MGR)}</select></label>` : `<label>Plan<select id="f-plan">${options(choices)}</select></label>`)
     + '<label>Start with<select id="f-start"><option value="Active">First payment today</option><option value="Trial">14-day free trial</option></select></label>',
     page ? 'Place test order' : 'Add customer', () => {
@@ -181,11 +179,26 @@ function newOrder(seller, fixed, annual) {
     if (!co || !who) return 'Enter the company and contact name.'; if (badEmail(email)) return 'Enter a valid email.';
     if (orders.some(o => o.email === email)) return 'That email already belongs to a customer.';
     const o = {no: 'BFF-' + newNo(6, n => orders.some(x => x.no === 'BFF-' + n)), co, who, email, plan: page ? fixed : parseInt(val('f-plan'), 10), annual: page ? !!annual : val('f-plan').endsWith('a'), seller: page ? val('f-seller') : seller, m: month, d: day, status: val('f-start')};
-    if (custom) { const t = val('f-price').replace(/[$,]/g, ''); if (!/^\d{1,6}(\.\d{1,2})?$/.test(t) || +t <= 0) return 'Enter a monthly price, such as 500.'; o.price = Math.round(+t * 100); }
     orders.push(o); if (o.status === 'Active') charge(o, month, day);
     if (page) { receipt(o); return DONE; }
     toast(o.status === 'Active' ? `Payment recorded. ${nm(o.seller)} earned ${usd(sum(split(o.seller, priceOf(o)).filter(s => s.id === o.seller), s => s.amt))}.` : 'Trial started. No commission until they pay.');
   });
+}
+// Test booking for Enterprise. Nothing is sent or saved.
+function bookCall() {
+  const now = new Date(), today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+  dialog('Book a call', 'Tell us about your company and pick a time. This is a test, so nothing is sent.',
+    field('f-co', 'Company name') + field('f-name', 'Your name') + field('f-email', 'Email', 'email') + field('f-phone', 'Phone', 'tel') + field('f-day', 'Preferred day', 'date')
+    + '<label>Best time<select id="f-time"><option>Morning</option><option>Afternoon</option></select></label>', 'Book a call', () => {
+    const co = val('f-co'), who = val('f-name'), d = val('f-day');
+    if (!co || !who) return 'Enter your company and name.'; if (badEmail(val('f-email'))) return 'Enter a valid email.';
+    if (val('f-phone').replace(/\D/g, '').length < 10) return 'Enter a phone number with area code.';
+    if (!d) return 'Pick a day.'; if (d < today) return 'Pick today or a later day.';
+    const day = new Date(d + 'T12:00').toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'});
+    $('#dlg').innerHTML = `<h2 id="dlg-title">Test call booked</h2><p>${esc(who)} from ${esc(co)}<br><b>${day}, ${val('f-time').toLowerCase()}</b></p><p class="muted">On a live page, this is where the customer would see their confirmation.</p><div class="acts"><button class="btn" data-act="close">Done</button></div>`;
+    $('#dlg .btn').focus(); return DONE;
+  });
+  $('#f-day').min = today;
 }
 function receipt(o) {
   const parts = split(o.seller, priceOf(o)), total = sum(parts, s => s.amt), paid = o.status === 'Active';
@@ -199,6 +212,7 @@ const ACT = {
   view: v => { ui.view = v; }, page: v => { ui.page = v; ui.open = null; scrollTo(0, 0); }, open: v => { ui.open = ui.open === v ? null : v; },
   'add-aff': () => addAff(ui.me), 'add-top': () => addAff(MGR),
   'add-order': () => newOrder(ui.me), buy: v => newOrder(null, parseInt(v, 10), v.endsWith('a')),
+  call: () => bookCall(),
   'see-order': v => { $('#dlg').close(); ui.view = 'office'; ui.page = 'orders'; ui.open = v; show('affiliate'); },
   start: v => { const o = orders.find(x => x.no === v); if (o.status !== 'Trial') return; o.status = 'Active'; charge(o, month, day); toast('First payment recorded. Commissions added.'); },
   cancel: v => { orders.find(x => x.no === v).status = 'Canceled'; toast(`${v} canceled. No future commissions.`); },
@@ -227,7 +241,7 @@ function loops(a, up) { for (let x = up; x; x = aff(x).up) if (x === a) return t
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const {act, v} = b.dataset; if (ACT[act](v) === true) return;
-  if (['add-aff', 'add-top', 'add-order', 'buy', 'move'].includes(act)) return;
+  if (['add-aff', 'add-top', 'add-order', 'buy', 'call', 'move'].includes(act)) return;
   render();
   const again = [...document.querySelectorAll(`#affiliate [data-act="${act}"]`)].find(x => x.dataset.v === v); if (again) again.focus({preventScroll: true});
 });
