@@ -251,7 +251,7 @@ function newOrder(seller, fixed, annual) {
   dialog(page ? `Test order: ${TITLES[fixed]}${annual ? ', annual' : ''}` : 'Test a new customer',
     page ? `${usd(priceOf({plan: fixed, annual}))} a ${annual ? 'year' : 'month'}. No one is charged.` : `${esc(nm(seller))} gets credit for this sale.`,
     field('f-co', 'Company name') + field('f-name', 'Contact name') + field('f-email', 'Email', 'email')
-    + (page ? `<label>Sold by<select id="f-seller">${affOpts(MGR)}</select></label>` : `<label>Plan<select id="f-plan">${options(choices)}</select></label>`)
+    + (page ? `<label>Sold by<select id="f-seller">${options(affs.map(a => [a.id, a.id]), MGR)}</select></label>` : `<label>Plan<select id="f-plan">${options(choices)}</select></label>`)
     + '<label>Start with<select id="f-start"><option value="Active">First payment today</option><option value="Trial">14-day free trial</option></select></label>',
     page ? 'Place test order' : 'Add customer', () => {
     const co = val('f-co'), who = val('f-name'), email = val('f-email').toLowerCase();
