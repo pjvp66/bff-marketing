@@ -38,21 +38,22 @@ h1{font:800 clamp(2.3rem,6vw,4rem)/1.04 "Bricolage Grotesque",sans-serif;letter-
 @media(max-width:760px){.grid{grid-template-columns:1fr}}
 @media(max-width:520px){.tabs{width:100%}.tabs{gap:8px}.tabs button{flex:1 1 auto;padding:10px 8px;font-size:.94rem}}
 </style>
+<link rel="stylesheet" href="affiliate.css">
 </head>
 <body>
 <header><div class="wrap nav">
-  <div class="brand">
+  <button type="button" class="brand" id="home-link" aria-label="BFF Office home">
     <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 5h24a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4H19l-8 6v-6H8a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4z" fill="#0F766E"/><path d="M20 12.5l1.8 4.2 4.5.35-3.45 2.95 1.08 4.4L20 26.1l-3.9 2.3 1.08-4.4L13.7 17l4.5-.35L20 12.5z" fill="#F59E0B"/></svg>
     <span><b>BFF</b> Office</span>
-  </div>
-  <!-- Placeholder tabs: intentionally no action yet -->
+  </button>
+  <!-- BuildersBFF and BFF Flooring are placeholders: intentionally no action yet -->
   <nav class="tabs" aria-label="Apps">
     <button type="button" aria-disabled="true">BuildersBFF</button>
     <button type="button" aria-disabled="true">BFF Flooring</button>
-    <button type="button" aria-disabled="true">Affiliate</button>
+    <button type="button" id="tab-affiliate" class="live">Affiliate</button>
   </nav>
 </div></header>
-<main class="wrap">
+<main class="wrap" id="home">
   <section class="hero">
     <p class="eyebrow">Interim test site</p>
     <h1>Sales &amp; Marketing</h1>
@@ -63,5 +64,9 @@ h1{font:800 clamp(2.3rem,6vw,4rem)/1.04 "Bricolage Grotesque",sans-serif;letter-
     <article class="tile"><h2>BFF Flooring</h2><p class="who">For flooring companies</p><p>Run the whole shop from one place: quotes and takeoff, purchase orders, job costing, scheduling, warehouse, and getting paid.</p></article>
   </section>
 </main>
+<main class="wrap" id="affiliate" hidden></main>
+<dialog id="dlg" aria-labelledby="dlg-title"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="affiliate.js"></script>
 </body>
 </html>
