@@ -1,8 +1,11 @@
 (() => {
 'use strict';
 /* BFF Office affiliate demo. All people, sales and payouts are made up; reloading resets it.
-   Level 1 = whoever made the sale, Level 2 = who referred them, Level 3 = one above that. */
+   One Sales Manager earns on every subscription, the seller earns on their own sales,
+   and whoever brought on the seller earns one step up only. */
 const RATES = [10, 15, 5];
+const ROLES = ['Sales Manager', 'Seller', 'Brought on the seller'];
+const MGR = '41827365';
 const PLANS = [
   ['BuildersBFF', 'Up to 5 active jobs', 9900], ['BuildersBFF', 'Up to 25 active jobs', 19900],
   ['BFF Flooring', '$49 plan', 4900], ['BFF Flooring', '$99 plan', 9900], ['BFF Flooring', '$199 plan', 19900]];
@@ -20,21 +23,16 @@ const affs = [
   ['41827365','Paul',null,'Bank'],['73019482','Maria Lopez','41827365','Bank'],['58264017','Derek Shaw','41827365','PayPal'],
   ['90637154','Tina Brooks','41827365','PayPal'],['26481793','Sam Carter','73019482','Bank'],['64950328','Nina Patel','73019482','PayPal'],
   ['37512896','Joe Walsh','58264017','Bank'],['81346075','Kim Reed','26481793','PayPal'],['49078231','Luis Ortega','26481793','Bank'],
-  ['15793640','Beth Cole','37512896','PayPal'],['62805917','Omar Haddad','81346075','Bank'],['30469582','Grace Lin',null,'Bank']
+  ['15793640','Beth Cole','37512896','PayPal'],['62805917','Omar Haddad','81346075','Bank'],['30469582','Grace Lin','41827365','Bank']
 ].map(([id, name, up, pay]) => ({id, name, up, pay, email: name.toLowerCase().replace(' ', '.') + '@example.com'}));
 const aff = id => affs.find(a => a.id === id);
 const nm = id => id ? aff(id).name : 'Company';
 const orders = [], pays = [], requests = [], changes = [];
 let payNo = 0;
 
-// Who earns on a sale. Rates apply to the price paid; an empty level goes back to the company.
+// Who earns on a payment. The Sales Manager's own sales have no one who brought on the seller, so the company keeps that 5%.
 function split(seller, price) {
-  let id = seller;
-  return RATES.map((r, i) => {
-    const s = {level: i + 1, id: id || null, amt: Math.round(price * r / 100), paid: false};
-    id = id ? aff(id).up : null;
-    return s;
-  });
+  return [MGR, seller, aff(seller).up].map((id, i) => ({role: i, id, amt: Math.round(price * RATES[i] / 100), paid: false}));
 }
 function charge(o, m, d) { pays.push({no: ++payNo, o, m, d, amt: PLANS[o.plan][2], splits: split(o.seller, PLANS[o.plan][2]), refunded: false}); }
 const seed = [
@@ -61,41 +59,41 @@ const stat = (l, v, hi) => `<div class="stat ${hi ? 'hi' : ''}"><span>${l}</span
 const table = (heads, rows, empty) => rows.length ? `<div class="tw"><table><thead><tr>${heads.map(h => `<th class="${h[0] === '>' ? 'n' : ''}">${h.replace('>', '')}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>` : `<p class="muted">${empty}</p>`;
 const plan = o => `${PLANS[o.plan][0]}, ${PLANS[o.plan][1]}`;
 const options = (list, sel) => list.map(([v, t]) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(t)}</option>`).join('');
-const affOpts = sel => options(affs.map(a => [a.id, `${a.name} (${a.id})`]), sel);
+const repOpts = () => options(affs.filter(a => a.id !== MGR).map(a => [a.id, `${a.name}, ${a.id}`]));
+const affOpts = sel => options(affs.map(a => [a.id, `${a.name}, ${a.id === MGR ? 'Sales Manager' : a.id}`]), sel);
 
-function tree(id, me, level) {
-  // Three-level view for an affiliate; managers (me = null) can open every line to the bottom.
-  const kids = affs.filter(a => a.up === id);
-  return kids.map(a => {
-    const amt = me ? earned(me, (p, s) => s.level === level && p.splits[level - 2].id === a.id) : earned(a.id);
-    const line = `<b>${esc(a.name)}</b>${me ? `<span class="muted small">Level ${level}, ${RATES[level - 1]}%</span>` : `<span class="muted small">${a.id}</span>`}<span class="muted small">${active(a.id)} paying</span><span class="amt">${usd(amt)}</span>`;
-    const deeper = (!me || level < 3) && affs.some(x => x.up === a.id);
-    return deeper ? `<details><summary>${line}</summary>${tree(a.id, me, level + 1)}</details>` : `<div class="leaf">${line}</div>`;
+function tree(id, me) {
+  // The Sales Manager and back office (me = null) see every line; an Account Rep sees only the reps they brought on.
+  return affs.filter(a => a.up === id).map(a => {
+    const amt = me ? earned(me, p => p.splits[1].id === a.id) : earned(a.id);
+    const line = `<b>${esc(a.name)}</b><span class="muted small">${a.id}</span><span class="muted small">${active(a.id)} paying</span><span class="amt">${usd(amt)}</span>`;
+    const deeper = (!me || me === MGR) && affs.some(x => x.up === a.id);
+    return deeper ? `<details><summary>${line}</summary>${tree(a.id, me)}</details>` : `<div class="leaf">${line}</div>`;
   }).join('');
 }
 
 function affPage() {
-  const me = aff(ui.me), mine = orders.filter(o => o.seller === me.id);
-  const rows = [...good()].sort((a, b) => b.m - a.m || b.d - a.d).flatMap(p => p.splits.filter(s => s.id === me.id).map(s => `<tr><td class="nw">${date(p.m, p.d)}</td><td>${PLANS[p.o.plan][0]}</td><td class="nw">Level ${s.level}, ${RATES[s.level - 1]}%</td><td>${pill(s.paid ? 'Paid' : 'Pending')}</td><td class="n">${usd(s.amt)}</td></tr>`));
-  const team = tree(me.id, me.id, 2);
+  const me = aff(ui.me), boss = me.id === MGR, mine = orders.filter(o => o.seller === me.id);
+  const rows = [...good()].sort((a, b) => b.m - a.m || b.d - a.d).flatMap(p => p.splits.filter(s => s.id === me.id).map(s => `<tr><td class="nw">${date(p.m, p.d)}</td><td>${PLANS[p.o.plan][0]}</td><td class="nw">${ROLES[s.role]}, ${RATES[s.role]}%</td><td>${pill(s.paid ? 'Paid' : 'Pending')}</td><td class="n">${usd(s.amt)}</td></tr>`));
+  const team = tree(me.id, me.id);
   return `<div class="row"><h1>${esc(me.name)}</h1><label class="inline">View as <select id="viewas">${affOpts(me.id)}</select></label></div>
-  <p class="muted">Affiliate ID ${me.id}${me.up ? `, referred by ${esc(nm(me.up))}` : ''}. Paid by ${me.pay === 'Bank' ? 'bank transfer' : 'PayPal'}.</p>
+  <p class="muted">${boss ? 'Sales Manager' : 'Account Rep'}, ID ${me.id}${me.up ? `. Brought on by ${esc(nm(me.up))}` : ''}. Paid by ${me.pay === 'Bank' ? 'bank transfer' : 'PayPal'}.</p>
   <div class="stats">${stat('Waiting to be paid', usd(earned(me.id, (p, s) => !s.paid)), 1)}${stat('Paid so far', usd(earned(me.id, (p, s) => s.paid)))}${stat('Earned in ' + monthName(month), usd(earned(me.id, p => p.m === month)))}${stat('My paying customers', active(me.id))}</div>
   <section class="card"><h2>My referral link</h2><p class="muted">Sample only. This link doesn't work yet.</p><div class="linkbox"><code>bffoffice.example/?ref=${me.id}</code></div>
-  <div class="acts" style="margin-top:16px"><button class="btn" data-act="add-order">Test a new customer</button><button class="btn alt" data-act="add-aff">Test a new affiliate</button></div></section>
+  <div class="acts" style="margin-top:16px"><button class="btn" data-act="add-order">Test a new customer</button><button class="btn alt" data-act="add-aff">Test a new Account Rep</button></div></section>
   <section class="card"><h2>How I earn</h2><p class="muted">Every month a customer pays, for as long as they stay. Free trials and sign-ups don't pay.</p>
-  ${table(['Level','Who made the sale','>Rate','>On a $99 plan'], [['Level 1','Me'],['Level 2','An affiliate I referred'],['Level 3','An affiliate they referred']].map((r, i) => `<tr><td class="nw">${r[0]}</td><td>${r[1]}</td><td class="n">${RATES[i]}%</td><td class="n">${usd(99 * RATES[i])}</td></tr>`))}</section>
+  ${table(['Who makes the sale','>I earn','>On a $99 plan'], (boss ? [['I sell it myself', RATES[0] + RATES[1]], ['An Account Rep I brought on', RATES[0] + RATES[2]], ['Any other Account Rep', RATES[0]]] : [['I sell it myself', RATES[1]], ['An Account Rep I brought on', RATES[2]]]).map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}%</td><td class="n">${usd(99 * r[1])}</td></tr>`))}</section>
   <section class="card"><h2>My customers</h2>${table(['Customer','Plan','Status','>Monthly price'], mine.map(o => `<tr><td>${esc(o.co)}</td><td>${plan(o)}</td><td>${pill(o.status)}</td><td class="n">${usd(PLANS[o.plan][2])}</td></tr>`), 'No customers yet.')}</section>
-  <section class="card"><h2>My team</h2><p class="muted">Open a name to see who they referred. Amounts are what I earned from their sales.</p><div class="tree">${team || '<p class="muted">No one has joined through this link yet.</p>'}</div></section>
-  <section class="card"><h2>My commissions</h2>${table(['Date','App','Level','Status','>Amount'], rows, 'No commissions yet.')}</section>`;
+  <section class="card"><h2>My team</h2><p class="muted">${boss ? 'Every Account Rep. Open a name to see who they brought on.' : 'Account Reps I brought on.'} Amounts are what I earned from their own sales.</p><div class="tree">${team || '<p class="muted">No Account Reps yet.</p>'}</div></section>
+  <section class="card"><h2>My commissions</h2>${table(['Date','App','Earned as','Status','>Amount'], rows, 'No commissions yet.')}</section>`;
 }
 
 function overview() {
   const g = good(), now = g.filter(p => p.m === month), com = l => sum(l, p => sum(p.splits.filter(s => s.id), s => s.amt));
   return `<h1>Overview</h1><div class="stats">${stat('Sales in ' + monthName(month), usd(sum(now, p => p.amt)))}${stat('Commissions in ' + monthName(month), usd(com(now)))}${stat('Waiting to be paid', usd(sum(g, p => sum(p.splits.filter(s => s.id && !s.paid), s => s.amt))), 1)}${stat('Paying customers', orders.filter(o => o.status === 'Active').length)}</div>
-  <div class="two"><section class="card"><h2>Commission plan</h2><p class="muted">Paid on every monthly payment. A level with no affiliate goes back to the company.</p>${table(['Level','Who earns','>Rate'], ['Affiliate who made the sale','Who referred that affiliate','One more level up'].map((t, i) => `<tr><td class="nw">Level ${i + 1}</td><td>${t}</td><td class="n">${RATES[i]}%</td></tr>`).concat(`<tr><td><b>Total</b></td><td></td><td class="n"><b>${sum(RATES, r => r)}%</b></td></tr>`))}</section>
+  <div class="two"><section class="card"><h2>Commission plan</h2><p class="muted">Paid on every monthly payment.</p>${table(['Who earns','>Rate'], ['Sales Manager, on every subscription','Whoever sells the subscription','Whoever brought on the seller'].map((t, i) => `<tr><td>${t}</td><td class="n">${RATES[i]}%</td></tr>`).concat(`<tr><td><b>Total</b></td><td class="n"><b>${sum(RATES, r => r)}%</b></td></tr>`))}<p class="muted small" style="margin:12px 0 0">The Sales Manager earns 25% on a personal sale, and the company keeps the last 5%.</p></section>
   <div><section class="card"><h2>Try the next month</h2><p class="muted">Bills every paying customer again for ${monthName(month + 1)}, so you can see monthly commissions build up.</p><button class="btn" data-act="next">Bill ${monthName(month + 1)}</button></section>
-  <section class="card"><h2>Act as</h2><p class="muted">Refunds and referrer changes need two managers. Switch here to give the second approval.</p><select id="actas" aria-label="Act as manager">${options(MANAGERS.map(m => [m, m]), ui.act)}</select></section></div></div>`;
+  <section class="card"><h2>Act as</h2><p class="muted">Refunds and team changes need two managers. Switch here to give the second approval.</p><select id="actas" aria-label="Act as manager">${options(MANAGERS.map(m => [m, m]), ui.act)}</select></section></div></div>`;
 }
 
 function ordersPage() {
@@ -103,7 +101,7 @@ function ordersPage() {
     const list = pays.filter(p => p.o === o), open = ui.open === o.no;
     return `<tr><td><button class="lnk" data-act="open" data-v="${o.no}" aria-expanded="${open}">${o.no}</button></td><td class="nw">${date(o.m, o.d)}</td><td>${plan(o)}</td><td>${pill(o.status)}</td><td class="n">${usd(PLANS[o.plan][2])}/mo</td></tr>` + (open ? `<tr><td colspan="5"><div class="detail">
     <div><h3>Buyer</h3><dl><dt>Company</dt><dd>${esc(o.co)}</dd><dt>Contact</dt><dd>${esc(o.who)}</dd><dt>Email</dt><dd>${esc(o.email)}</dd></dl></div>
-    <div><h3>Seller</h3><dl><dt>Affiliate ID</dt><dd>${o.seller}</dd></dl></div>
+    <div><h3>Seller</h3><dl><dt>ID</dt><dd>${o.seller}</dd></dl></div>
     <div><h3>Subscription</h3><p>${o.status === 'Trial' ? 'On a 14-day free trial. No commission until the first payment.' : o.status === 'Active' ? 'Billed monthly until the customer cancels.' : 'Canceled. No more payments or commissions.'}</p><div class="acts">${o.status === 'Trial' ? `<button class="btn" data-act="start" data-v="${o.no}">Record first payment</button>` : ''}${o.status !== 'Canceled' ? `<button class="btn warn" data-act="cancel" data-v="${o.no}">Cancel subscription</button>` : ''}</div></div>
     <div><h3>Payments</h3>${table(['Date','Status','>Amount'], list.map(p => `<tr><td class="nw">${date(p.m, p.d)}</td><td>${pill(p.refunded ? 'Refunded' : 'Paid')}</td><td class="n">${usd(p.amt)}</td></tr>`), 'No payments yet.')}</div></div></td></tr>` : '');
   });
@@ -116,20 +114,20 @@ function ledger() {
   const pending = p => requests.find(r => r.type === 'refund' && r.p === p);
   const line = (t, v, b) => `<tr><td>${b ? `<b>${t}</b>` : t}</td><td class="n">${b ? `<b>${usd(v)}</b>` : usd(v)}</td></tr>`;
   return `<h1>Ledger</h1><p class="muted">Acting as ${ui.act}. Switch managers on Overview.</p>
-  <div class="two"><section class="card"><h2>Totals</h2><p class="muted">All payments since Sep 2026, without refunds.</p><table><tbody>${line('Customer payments', sales)}${RATES.map((r, i) => line(`Level ${i + 1} commissions, ${r}%`, -lv(i))).join('')}${line('Company keeps', sales - com, 1)}</tbody></table><p class="muted small" style="margin:12px 0 0">Before card fees and the cost of running the apps. ${usd(sum(g, p => sum(p.splits.filter(s => !s.id), s => s.amt)))} of this came from levels with no affiliate.</p></section>
+  <div class="two"><section class="card"><h2>Totals</h2><p class="muted">All payments since Sep 2026, without refunds.</p><table><tbody>${line('Customer payments', sales)}${RATES.map((r, i) => line(`${ROLES[i]}, ${r}%`, -lv(i))).join('')}${line('Company keeps', sales - com, 1)}</tbody></table><p class="muted small" style="margin:12px 0 0">Before card fees and the cost of running the apps. ${usd(sum(g, p => sum(p.splits.filter(s => !s.id), s => s.amt)))} of this is the 5% kept on the Sales Manager's own sales.</p></section>
   <section class="card"><h2>Waiting for approval</h2>${requests.length ? requests.map((r, i) => `<div style="border-top:1px solid var(--line);padding:12px 0"><p style="margin:0 0 8px">${esc(r.text)}. Requested by ${r.by}.</p><div class="acts"><button class="btn" data-act="approve" data-v="${i}" ${r.by === ui.act ? 'disabled' : ''}>Approve as ${ui.act}</button><button class="btn alt" data-act="reject" data-v="${i}">Withdraw</button></div>${r.by === ui.act ? '<p class="small muted" style="margin:8px 0 0">A different manager has to approve this.</p>' : ''}</div>`).join('') : '<p class="muted">Nothing is waiting.</p>'}</section></div>
-  <section class="card"><h2>Affiliates to pay</h2><p class="muted">Send the money by bank or PayPal, then mark it paid here. This demo doesn't move money.</p>${table(['Affiliate','ID','Paid by','>Amount',''], due.map(([a, v]) => `<tr><td>${esc(a.name)}</td><td>${a.id}</td><td>${a.pay}</td><td class="n">${usd(v)}</td><td class="n"><button class="lnk" data-act="payout" data-v="${a.id}">Mark paid</button></td></tr>`), 'Everyone is paid up.')}</section>
-  <section class="card"><h2>Payment by payment</h2><p class="muted">Commissions are shown by affiliate ID.</p>${table(['Date','Order #','>Paid','Level 1','Level 2','Level 3','>Company keeps',''], [...pays].sort((a, b) => b.m - a.m || b.d - a.d || b.no - a.no).map(p => `<tr><td class="nw">${date(p.m, p.d)}</td><td class="nw">${p.o.no}</td><td class="n">${usd(p.amt)}</td>${p.splits.map(s => `<td class="nw">${p.refunded ? '-' : s.id ? `${usd(s.amt)}<br><span class="small muted">${s.id}</span>` : '<span class="muted">Company</span>'}</td>`).join('')}<td class="n">${p.refunded ? '$0.00' : usd(p.amt - sum(p.splits.filter(s => s.id), s => s.amt))}</td><td class="n">${p.refunded ? pill('Refunded') : pending(p) ? pill('Pending') : p.splits.some(s => s.paid) ? '' : `<button class="lnk" data-act="refund" data-v="${p.no}">Refund</button>`}</td></tr>`))}<p class="muted small" style="margin:12px 0 0">A payment can be refunded here until any of its commissions are paid out.</p></section>
-  <section class="card"><h2>Account changes</h2><p class="muted">Correct who referred an affiliate. It applies to future payments only.</p><button class="btn alt" data-act="move">Change a referrer</button>${changes.length ? `<ul>${changes.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}</section>`;
+  <section class="card"><h2>Commissions to pay</h2><p class="muted">Send the money by bank or PayPal, then mark it paid here. This demo doesn't move money.</p>${table(['Name','ID','Paid by','>Amount',''], due.map(([a, v]) => `<tr><td>${esc(a.name)}</td><td>${a.id}</td><td>${a.pay}</td><td class="n">${usd(v)}</td><td class="n"><button class="lnk" data-act="payout" data-v="${a.id}">Mark paid</button></td></tr>`), 'Everyone is paid up.')}</section>
+  <section class="card"><h2>Payment by payment</h2><p class="muted">Commissions are shown by ID.</p>${table(['Date','Order #','>Paid','Sales Manager','Seller','Brought on the seller','>Company keeps',''], [...pays].sort((a, b) => b.m - a.m || b.d - a.d || b.no - a.no).map(p => `<tr><td class="nw">${date(p.m, p.d)}</td><td class="nw">${p.o.no}</td><td class="n">${usd(p.amt)}</td>${p.splits.map(s => `<td class="nw">${p.refunded ? '-' : s.id ? `${usd(s.amt)}<br><span class="small muted">${s.id}</span>` : '<span class="muted">Company</span>'}</td>`).join('')}<td class="n">${p.refunded ? '$0.00' : usd(p.amt - sum(p.splits.filter(s => s.id), s => s.amt))}</td><td class="n">${p.refunded ? pill('Refunded') : pending(p) ? pill('Pending') : p.splits.some(s => s.paid) ? '' : `<button class="lnk" data-act="refund" data-v="${p.no}">Refund</button>`}</td></tr>`))}<p class="muted small" style="margin:12px 0 0">A payment can be refunded here until any of its commissions are paid out.</p></section>
+  <section class="card"><h2>Account changes</h2><p class="muted">Correct who brought on an Account Rep. It applies to future payments only.</p><button class="btn alt" data-act="move">Move an Account Rep</button>${changes.length ? `<ul>${changes.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}</section>`;
 }
-function affiliatesPage() {
-  const top = affs.filter(a => !a.up);
-  return `<div class="row"><h1>Affiliates</h1><button class="btn" data-act="add-top">Add affiliate</button></div><p class="muted">Open a name to follow the line all the way down. Amounts are total commissions earned.</p><section class="card tree">${top.map(a => { const k = tree(a.id, null, 2), l = `<b>${esc(a.name)}</b><span class="muted small">${a.id}</span><span class="muted small">${active(a.id)} paying</span><span class="amt">${usd(earned(a.id))}</span>`; return k ? `<details><summary>${l}</summary>${k}</details>` : `<div class="leaf">${l}</div>`; }).join('')}</section>`;
+function repsPage() {
+  const b = aff(MGR);
+  return `<div class="row"><h1>Account Reps</h1><button class="btn" data-act="add-top">Add Account Rep</button></div><p class="muted">Open a name to see who they brought on. Amounts are total commissions earned.</p><section class="card tree"><details open><summary><b>${esc(b.name)}</b><span class="pill good">Sales Manager</span><span class="muted small">${b.id}</span><span class="muted small">${active(b.id)} paying</span><span class="amt">${usd(earned(b.id))}</span></summary>${tree(b.id, null)}</details></section>`;
 }
-const PAGES = {overview: ['Overview', overview], orders: ['Orders', ordersPage], ledger: ['Ledger', ledger], affiliates: ['Affiliates', affiliatesPage]};
+const PAGES = {overview: ['Overview', overview], orders: ['Orders', ordersPage], ledger: ['Ledger', ledger], reps: ['Account Reps', repsPage]};
 function render() {
   $('#affiliate').innerHTML = `<p class="demo"><b>Private demo.</b> People, sales and payouts are made up. Reloading the page resets everything.</p>
-  <div class="seg" role="group" aria-label="View"><button data-act="view" data-v="aff" aria-pressed="${ui.view === 'aff'}">Affiliate page</button><button data-act="view" data-v="office" aria-pressed="${ui.view === 'office'}">Back office</button></div>
+  <div class="seg" role="group" aria-label="View"><button data-act="view" data-v="aff" aria-pressed="${ui.view === 'aff'}">Sales team</button><button data-act="view" data-v="office" aria-pressed="${ui.view === 'office'}">Back office</button></div>
   ${ui.view === 'aff' ? '<div style="height:22px"></div>' + affPage() : `<nav class="sub" aria-label="Back office">${Object.entries(PAGES).map(([k, v]) => `<button data-act="page" data-v="${k}" ${ui.page === k ? 'aria-current="page"' : ''}>${v[0]}</button>`).join('')}</nav>` + PAGES[ui.page][1]()}`;
 }
 let tt; function toast(t) { $('#toast').textContent = t; $('#toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('#toast').classList.remove('on'), 4500); }
@@ -143,23 +141,23 @@ const field = (id, l, type = 'text') => `<label>${l}<input id="${id}" type="${ty
 const newNo = (len, taken) => { let n; do n = String(Math.floor(10 ** (len - 1) + Math.random() * 9 * 10 ** (len - 1))); while (taken(n)); return n; };
 const badEmail = e => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 function addAff(up) {
-  dialog('Test a new affiliate', up ? `They'll be placed under ${esc(nm(up))}. Joining is free.` : "They'll be placed directly under the company.", field('f-name', 'Full name') + field('f-email', 'Email', 'email') + `<label>Paid by<select id="f-pay"><option>Bank</option><option>PayPal</option></select></label>`, 'Add affiliate', () => {
+  dialog('New Account Rep', `Brought on by ${esc(nm(up))}. Joining is free.`, field('f-name', 'Full name') + field('f-email', 'Email', 'email') + `<label>Paid by<select id="f-pay"><option>Bank</option><option>PayPal</option></select></label>`, 'Add Account Rep', () => {
     const name = val('f-name'), email = val('f-email').toLowerCase();
     if (!name) return 'Enter a name.'; if (badEmail(email)) return 'Enter a valid email.';
-    if (affs.some(a => a.email === email)) return 'That email already has an affiliate account.';
+    if (affs.some(a => a.email === email)) return 'That email already has an account.';
     const id = newNo(8, n => aff(n)); affs.push({id, name, email, up, pay: val('f-pay')}); toast(`${name} added with ID ${id}.`);
   });
 }
 const ACT = {
   view: v => { ui.view = v; }, page: v => { ui.page = v; ui.open = null; scrollTo(0, 0); }, open: v => { ui.open = ui.open === v ? null : v; },
-  'add-aff': () => addAff(ui.me), 'add-top': () => addAff(null),
+  'add-aff': () => addAff(ui.me), 'add-top': () => addAff(MGR),
   'add-order': () => dialog('Test a new customer', `${esc(nm(ui.me))} gets credit for this sale.`, field('f-co', 'Company name') + field('f-name', 'Contact name') + field('f-email', 'Email', 'email') + `<label>Plan<select id="f-plan">${options(PLANS.map((p, i) => [String(i), `${p[0]}, ${p[1]}: ${usd(p[2])}/mo`]))}</select></label><label>Start with<select id="f-start"><option value="Active">First payment today</option><option value="Trial">14-day free trial</option></select></label>`, 'Add customer', () => {
     const co = val('f-co'), who = val('f-name'), email = val('f-email').toLowerCase();
     if (!co || !who) return 'Enter the company and contact name.'; if (badEmail(email)) return 'Enter a valid email.';
     if (orders.some(o => o.email === email)) return 'That email already belongs to a customer.';
     const o = {no: 'BFF-' + newNo(6, n => orders.some(x => x.no === 'BFF-' + n)), co, who, email, plan: +val('f-plan'), seller: ui.me, m: month, d: day, status: val('f-start')};
     orders.push(o); if (o.status === 'Active') charge(o, month, day);
-    toast(o.status === 'Active' ? `Payment recorded. ${nm(ui.me)} earned ${usd(PLANS[o.plan][2] * RATES[0] / 100)}.` : 'Trial started. No commission until they pay.');
+    toast(o.status === 'Active' ? `Payment recorded. ${nm(ui.me)} earned ${usd(PLANS[o.plan][2] * (ui.me === MGR ? RATES[0] + RATES[1] : RATES[1]) / 100)}.` : 'Trial started. No commission until they pay.');
   }),
   start: v => { const o = orders.find(x => x.no === v); if (o.status !== 'Trial') return; o.status = 'Active'; charge(o, month, day); toast('First payment recorded. Commissions added.'); },
   cancel: v => { orders.find(x => x.no === v).status = 'Canceled'; toast(`${v} canceled. No future commissions.`); },
@@ -168,15 +166,15 @@ const ACT = {
     for (let i = requests.length - 1; i >= 0; i--) if (requests[i].type === 'refund' && requests[i].p.splits.some(s => s.paid)) requests.splice(i, 1);
     toast(`${usd(t)} marked paid to ${nm(v)}.`); },
   refund: v => { const p = pays.find(x => x.no === +v); requests.push({type: 'refund', p, by: ui.act, text: `Refund ${usd(p.amt)} on ${p.o.no}, paid ${date(p.m, p.d)}`}); toast('Refund requested. A second manager has to approve it.'); },
-  move: () => dialog('Change a referrer', 'A second manager has to approve this.', `<label>Affiliate<select id="f-a">${affOpts()}</select></label><label>New referrer<select id="f-up"><option value="">Company</option>${affOpts()}</select></label>`, 'Request change', () => {
-    const a = val('f-a'), up = val('f-up') || null;
-    if (aff(a).up === up) return 'That is already their referrer.';
-    if (loops(a, up)) return "An affiliate can't be placed under themselves or their own team.";
-    if (requests.some(r => r.a === a)) return 'A change for this affiliate is already waiting.';
+  move: () => dialog('Move an Account Rep', 'A second manager has to approve this.', `<label>Account Rep<select id="f-a">${repOpts()}</select></label><label>Brought on by<select id="f-up">${affOpts()}</select></label>`, 'Request change', () => {
+    const a = val('f-a'), up = val('f-up');
+    if (aff(a).up === up) return 'That is already who brought them on.';
+    if (loops(a, up)) return "An Account Rep can't be placed under themselves or their own team.";
+    if (requests.some(r => r.a === a)) return 'A change for this Account Rep is already waiting.';
     requests.push({type: 'move', a, up, by: ui.act, text: `Move ${nm(a)} from ${nm(aff(a).up)} to ${nm(up)}`}); toast('Change requested. A second manager has to approve it.');
   }),
   approve: v => { const r = requests[+v]; if (!r || r.by === ui.act) return;
-    if (r.type === 'move' && loops(r.a, r.up)) { toast("This would place an affiliate under their own team, so it can't be approved."); return; }
+    if (r.type === 'move' && loops(r.a, r.up)) { toast("This would place an Account Rep under their own team, so it can't be approved."); return; }
     requests.splice(+v, 1);
     if (r.type === 'refund') r.p.refunded = true; else aff(r.a).up = r.up;
     changes.unshift(`${r.text}. Requested by ${r.by}, approved by ${ui.act}.`); toast('Approved.'); },
