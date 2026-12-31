@@ -57,10 +57,26 @@ th:last-child,td:last-child{padding-right:0}
 .back{display:inline-block;margin:0 0 10px;min-height:32px}
 .card>.tw+.acts{margin-top:16px}
 .card>h2+dl{margin-top:12px}
-.dense table{font-size:.84rem}.dense th,.dense td{padding-right:11px}.dense th:last-child,.dense td:last-child{padding-right:0}
 @media(min-width:1000px){.stats.five{grid-template-columns:repeat(5,1fr)}}
 .login{max-width:430px;margin:26px auto 0;padding:30px}
 .login h1{margin:0 0 8px}.login .btn{width:100%;min-height:46px}
 .login input[aria-invalid=true]{border-color:#A12B1C}
 #affiliate h1:focus{outline:none}
 @media(max-width:520px){.login{padding:22px}#affiliate .row>.seg{flex:1;width:auto}}
+.reps{list-style:none;margin:0;padding:0}
+.reps>li{border-top:1px solid var(--line)}.reps>li:first-child{border-top:0}
+.rep-row{display:grid;grid-template-columns:minmax(170px,1.5fr) repeat(4,1fr);gap:4px 16px;align-items:center;padding:10px 0}
+.l2 .rep-row{grid-template-columns:minmax(170px,1.5fr) repeat(3,1fr)}
+.rep-name{display:flex;align-items:center;gap:10px;text-align:left;background:none;border:0;padding:0;min-height:44px;font:600 1rem "DM Sans",sans-serif;color:var(--teal);cursor:pointer}
+.rep-name:hover{text-decoration:underline;text-underline-offset:3px}
+.rep-name::before{content:"";flex:none;width:8px;height:8px;margin:0 3px;border:solid;border-width:0 2px 2px 0;transform:rotate(-45deg)}
+.rep-name[aria-expanded=true]::before{transform:rotate(45deg)}
+.fact{font-variant-numeric:tabular-nums}.fact>span{display:block;color:var(--ink-soft);font-size:.85rem}
+.rep-info{background:#F1EADD;border-radius:12px;padding:20px;margin:0 0 16px}
+.rep-info .two{margin-bottom:18px}.rep-info h4{font:700 1rem "Bricolage Grotesque",sans-serif;margin:0 0 8px}
+#affiliate .rep-info .gap{margin-top:18px}
+.l2{margin-top:22px;padding-top:18px;border-top:1px solid #D8CDB8}
+.l2 .rep-info{background:var(--cream-2)}.l2 .reps>li{border-color:#D8CDB8}
+@media(max-width:760px){.rep-row,.l2 .rep-row{grid-template-columns:1fr 1fr}.rep-name{grid-column:1/-1}.rep-info{padding:14px}}
+#affiliate .row:has(+.card){margin-bottom:20px}
+@media(max-width:520px){.rep-info dl{grid-template-columns:1fr;gap:0}.rep-info dt{font-size:.85rem}.rep-info dd{margin-bottom:8px}}

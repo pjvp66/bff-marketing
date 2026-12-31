@@ -71,7 +71,7 @@ orders.find(o => o.no === 'BFF-268541').status = 'Canceled';
 for (let i = pays.length - 1; i >= 0; i--) if (pays[i].o.no === 'BFF-268541' && pays[i].m === month) pays.splice(i, 1);
 for (const p of pays) if (p.m < month) p.splits.forEach(s => s.paid = !!s.id);
 
-const ui = {view: 'aff', page: 'overview', me: '41827365', open: null, act: 'Paul', rep: null};
+const ui = {view: 'aff', page: 'overview', me: '41827365', open: null, act: 'Paul', rep: null, shown: new Set()};
 const good = () => pays.filter(p => !p.refunded);
 const earned = (id, f = () => true) => sum(good(), p => sum(p.splits.filter(s => s.id === id && f(p, s)), s => s.amt));
 // Charge Back: commission already paid on a refunded sale comes out of that person's next payment.
@@ -127,12 +127,20 @@ function profile(id, me) {
   ${card('Customers', customers(id))}${card('Commissions', commissions(id))}`;
 }
 
-// Sales Manager only: every rep at both levels, with full contact, tax and payment details.
-const allReps = () => table(['Rep','Contact','Company and address','Tax form','Paid to','>Customers','>Total sales','>Earned','>Waiting'],
-  repsOf(MGR).flatMap(a => [a, ...repsOf(a.id)]).map(a => {
-    const none = '<span class="muted">Not added yet</span>', two = (...x) => x.filter(Boolean).map(esc).join('<br>') || none;
-    return `<tr><td class="nw">${lnk(a)}<br><span class="muted">Level ${level(a.id)}${level(a.id) === 2 ? `, under ${esc(nm(a.up))}` : ''}<br>ID ${a.id}</span></td><td class="nw">${two(a.email, a.phone)}</td><td class="nw">${two(a.company, a.street, a.city)}</td><td class="nw">${a.w9 ? 'W-9 on file' : 'W-9 needed'}</td><td class="nw">${!a.pay ? none : a.pay.type === 'Bank' ? two(a.pay.bank, `${a.pay.kind}, ending in ${a.pay.last4}`) : two('PayPal', a.pay.email)}</td><td class="n">${active(a.id)}</td><td class="n">${usd(salesOf(a.id))}</td><td class="n">${usd(earned(a.id))}</td><td class="n">${usd(Math.max(0, balance(a.id)))}</td></tr>`;
-  }), 'No reps yet.');
+// Sales Manager and Admin only: click a name to open all of that rep's information under it, with a Level 1 rep's Level 2 reps inside.
+function repList(list, me) {
+  if (!list.length) return '<p class="muted">No reps yet.</p>';
+  return `<ul class="reps">${list.map(a => {
+    const open = ui.shown.has(a.id), top = level(a.id) === 1, first = esc(a.name.split(' ')[0]), H = top ? 'h3' : 'h4';
+    const fact = (l, v) => `<span class="fact"><span>${l}</span>${v}</span>`;
+    return `<li><div class="rep-row"><button class="rep-name" data-act="show-rep" data-v="${a.id}" aria-expanded="${open}">${esc(a.name)}</button>
+      ${fact('ID', a.id)}${top ? fact('Level 2 reps', repsOf(a.id).length) : ''}${fact('Paying customers', active(a.id))}${fact('Total sales', usd(salesOf(a.id)))}</div>
+      ${open ? `<div class="rep-info"><div class="two"><div><${H}>Rep information</${H}>${details(a)}</div>
+        <div><${H}>Getting paid</${H}>${payInfo(a)}<${H} class="gap">Earnings</${H}>${dl([[`${first} earned`, usd(earned(a.id))], ['Waiting to be paid', usd(Math.max(0, balance(a.id)))], ...(me ? [["I earned from their sales", usd(earned(me, p => p.o.seller === a.id))]] : [])])}</div></div>
+        <button class="btn alt" data-act="rep" data-v="${a.id}" aria-label="See ${esc(a.name)}'s customers and commissions">See customers and commissions</button>
+        ${top ? `<div class="l2"><h3>${first}'s Level 2 reps</h3>${repsOf(a.id).length ? repList(repsOf(a.id), me) : '<p class="muted">No Level 2 reps yet.</p>'}</div>` : ''}</div>` : ''}</li>`;
+  }).join('')}</ul>`;
+}
 
 function affPage() {
   if (ui.rep && canSee(ui.me, ui.rep)) return profile(ui.rep, ui.me);
@@ -141,8 +149,7 @@ function affPage() {
   return `<div class="row"><h1>${esc(me.name)}</h1><label class="inline">View as <select id="viewas">${affOpts(me.id)}</select></label></div>
   <p class="muted">${levelName(me.id)}, ID ${me.id}${me.up ? `. Brought on by ${esc(nm(me.up))}` : ''}.</p>
   <div class="stats">${stat('Waiting to be paid', usd(Math.max(0, balance(me.id))), 1)}${stat('Paid so far', usd(earned(me.id, (p, s) => s.paid) + owed(me.id)))}${stat('Earned in ' + monthName(month), usd(earned(me.id, p => p.m === month)))}${stat('My paying customers', active(me.id))}</div>
-  ${lv < 2 ? card(lv ? 'My reps' : 'Level 1 reps', repTable(repsOf(me.id), me.id, 'No reps yet.') + `<div class="acts" style="margin-top:16px"><button class="btn" data-act="add-aff">Test a new Level ${lv + 1} rep</button></div>`, lv ? 'Level 2 reps I brought on. Click a name to see their page.' : 'Click a name to see their page and their Level 2 reps.') : ''}
-  ${lv ? '' : card('All reps, full information', `<div class="dense">${allReps()}</div>`, 'As Sales Manager, I can see all information for every Level 1 and Level 2 rep. Click a name for their customers and commissions.')}
+  ${lv < 2 ? card(lv ? 'My reps' : 'Level 1 reps', (lv ? repTable(repsOf(me.id), me.id, 'No reps yet.') : repList(repsOf(MGR), MGR)) + `<div class="acts" style="margin-top:16px"><button class="btn" data-act="add-aff">Test a new Level ${lv + 1} rep</button></div>`, lv ? 'Level 2 reps I brought on. Click a name to see their page.' : "Click a name to see all of that rep's information and their Level 2 reps. Click it again to close.") : ''}
   <div class="two">${card('My details', details(me) + '<div class="acts" style="margin-top:16px"><button class="btn alt" data-act="edit-me">Edit my details</button></div>')}${card('How I get paid', payInfo(me) + `<div class="acts" style="margin-top:16px"><button class="btn alt" data-act="edit-pay">${me.pay ? 'Change' : 'Add'} bank or PayPal</button></div>`, lv ? 'Only I, the Sales Manager and Admin can see this.' : 'Only I and Admin can see this.')}</div>
   ${card('My referral link', `<div class="linkbox"><code>teamwithbff.example/?ref=${me.id}</code></div><div class="acts" style="margin-top:16px"><button class="btn" data-act="add-order">Test a new customer</button></div>`, "Sample only. This link doesn't work yet.")}
   ${card('How I earn', table(['Who makes the sale','>I earn','>On the $' + PLANS[0][2] / 100 + ' plan'], how.map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}%</td><td class="n">${usd(PLANS[0][2] * r[1] / 100)}</td></tr>`)), "Every month a customer pays, for as long as they stay. Annual plans pay commission on the full year up front. Free trials and sign-ups don't pay.")}
@@ -183,8 +190,8 @@ function ledger() {
 }
 function repsPage() {
   if (ui.rep) return profile(ui.rep, null);
-  return `<div class="row"><h1>Account Reps</h1><button class="btn" data-act="add-top">Add Level 1 rep</button></div><p class="muted">Click a name to see their page and their Level 2 reps.</p>
-  ${card('Sales Manager', repTable([aff(MGR)], null))}${card('Level 1 reps', repTable(repsOf(MGR), null))}`;
+  return `<div class="row"><h1>Account Reps</h1><button class="btn" data-act="add-top">Add Level 1 rep</button></div>
+  ${card('Sales Manager', repTable([aff(MGR)], null))}${card('Level 1 reps', repList(repsOf(MGR), null), "Click a name to see all of that rep's information and their Level 2 reps. Click it again to close.")}`;
 }
 const PAGES = {overview: ['Overview', overview], orders: ['Orders', ordersPage], ledger: ['Ledger', ledger], reps: ['Account Reps', repsPage]};
 // Sample login. Any made-up email and password opens the demo. Nothing is checked against an account, sent or saved.
@@ -305,7 +312,8 @@ function receipt(o) {
   $('#dlg .btn').focus();
 }
 const ACT = {
-  logout: () => { loggedIn = false; ui.rep = null; render(); scrollTo(0, 0); $('#l-email').focus({preventScroll: true}); return true; },
+  'show-rep': v => { ui.shown.has(v) ? ui.shown.delete(v) : ui.shown.add(v); },
+  logout: () => { loggedIn = false; ui.rep = null; ui.shown.clear(); render(); scrollTo(0, 0); $('#l-email').focus({preventScroll: true}); return true; },
   view: v => { ui.view = v; ui.rep = null; }, rep: v => { ui.rep = v || null; scrollTo(0, 0); }, page: v => { ui.page = v; ui.open = null; ui.rep = null; scrollTo(0, 0); }, open: v => { ui.open = ui.open === v ? null : v; },
   'edit-me': editMe, 'edit-pay': editPay, w9: v => { const a = aff(v); a.w9 = !a.w9; toast(`${a.name}: W-9 ${a.w9 ? 'on file' : 'needed'}.`); },
   'add-aff': () => addAff(ui.me), 'add-top': () => addAff(MGR),
