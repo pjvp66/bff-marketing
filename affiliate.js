@@ -187,9 +187,26 @@ function repsPage() {
   ${card('Sales Manager', repTable([aff(MGR)], null))}${card('Level 1 reps', repTable(repsOf(MGR), null))}`;
 }
 const PAGES = {overview: ['Overview', overview], orders: ['Orders', ordersPage], ledger: ['Ledger', ledger], reps: ['Account Reps', repsPage]};
+// Sample login. Any made-up email and password opens the demo. Nothing is checked against an account, sent or saved.
+let loggedIn = false;
+function loginPage() {
+  $('#affiliate').innerHTML = `<form class="card login" id="login" novalidate><h1>Log in</h1><p class="muted">Sample only. Use a made-up email and password. Nothing is sent or saved.</p>
+  <label>Email<input id="l-email" type="email" inputmode="email" autocapitalize="none" autocomplete="off" aria-describedby="l-err"></label>
+  <label>Password<input id="l-pass" type="password" autocomplete="off" aria-describedby="l-err"></label>
+  <p class="err" id="l-err" role="alert"></p><button type="submit" class="btn">Log in</button></form>`;
+}
+function logIn() {
+  const bad = badEmail(val('l-email')) ? ['l-email', 'Enter a valid email.'] : !$('#l-pass').value ? ['l-pass', 'Enter a password.'] : null;
+  ['l-email', 'l-pass'].forEach(id => $('#' + id).toggleAttribute('aria-invalid', false));
+  if (bad) { $('#l-err').textContent = bad[1]; $('#' + bad[0]).setAttribute('aria-invalid', 'true'); $('#' + bad[0]).focus(); return; }
+  loggedIn = true; render(); scrollTo(0, 0);
+  const h = $('#affiliate h1'); if (h) { h.tabIndex = -1; h.focus({preventScroll: true}); }
+}
+document.addEventListener('submit', e => { if (e.target.id === 'login') { e.preventDefault(); logIn(); } });
 function render() {
+  if (!loggedIn) return loginPage();
   $('#affiliate').innerHTML = `<p class="demo"><b>Private demo.</b> People, sales and payouts are made up. Reloading the page resets everything.</p>
-  <div class="seg" role="group" aria-label="View"><button data-act="view" data-v="aff" aria-pressed="${ui.view === 'aff'}">Sales team</button><button data-act="view" data-v="office" aria-pressed="${ui.view === 'office'}">Admin</button></div>
+  <div class="row"><div class="seg" role="group" aria-label="View"><button data-act="view" data-v="aff" aria-pressed="${ui.view === 'aff'}">Sales team</button><button data-act="view" data-v="office" aria-pressed="${ui.view === 'office'}">Admin</button></div><button class="btn alt" data-act="logout">Log out</button></div>
   ${ui.view === 'aff' ? '<div style="height:22px"></div>' + affPage() : `<nav class="sub" aria-label="Admin">${Object.entries(PAGES).map(([k, v]) => `<button data-act="page" data-v="${k}" ${ui.page === k ? 'aria-current="page"' : ''}>${v[0]}</button>`).join('')}</nav>` + PAGES[ui.page][1]()}`;
 }
 let tt; function toast(t) { $('#toast').textContent = t; $('#toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('#toast').classList.remove('on'), 4500); }
@@ -288,6 +305,7 @@ function receipt(o) {
   $('#dlg .btn').focus();
 }
 const ACT = {
+  logout: () => { loggedIn = false; ui.rep = null; render(); scrollTo(0, 0); $('#l-email').focus({preventScroll: true}); return true; },
   view: v => { ui.view = v; ui.rep = null; }, rep: v => { ui.rep = v || null; scrollTo(0, 0); }, page: v => { ui.page = v; ui.open = null; ui.rep = null; scrollTo(0, 0); }, open: v => { ui.open = ui.open === v ? null : v; },
   'edit-me': editMe, 'edit-pay': editPay, w9: v => { const a = aff(v); a.w9 = !a.w9; toast(`${a.name}: W-9 ${a.w9 ? 'on file' : 'needed'}.`); },
   'add-aff': () => addAff(ui.me), 'add-top': () => addAff(MGR),
