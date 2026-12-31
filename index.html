@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>BFF Office | Sales & Marketing Test Site</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,600&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{--teal:#0F766E;--amber:#F59E0B;--cream:#F5F0E8;--cream-2:#FBF8F2;--ink:#1C2622;--ink-soft:#55605B;--line:#E4DCCD;--flooring:#3B5FE0;--coral:#FF6B5A;--dark:#0F1117}
+*{box-sizing:border-box}
+body{margin:0;font-family:"DM Sans",system-ui,sans-serif;color:var(--ink);background:var(--cream);line-height:1.55;-webkit-font-smoothing:antialiased}
+.wrap{width:min(1140px,92vw);margin:0 auto}
+header{padding:22px 0}
+.nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}
+.brand{display:flex;align-items:center;gap:11px;font:800 1.28rem "Bricolage Grotesque",sans-serif}
+.brand svg{width:38px;height:38px}
+.brand b{color:var(--teal)}
+.tabs{display:flex;gap:10px}
+.tabs button{font:600 1rem "DM Sans",sans-serif;color:var(--ink);background:var(--cream-2);border:1px solid var(--line);border-radius:999px;padding:10px 20px;min-height:44px;cursor:default;white-space:nowrap}
+.tabs button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.hero{padding:46px 0 34px}
+.eyebrow{font:600 .75rem "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--teal);margin:0}
+h1{font:800 clamp(2.3rem,6vw,4rem)/1.04 "Bricolage Grotesque",sans-serif;letter-spacing:-.02em;margin:.5rem 0 0}
+.lead{font-size:1.15rem;color:var(--ink-soft);max-width:56ch;margin:1.1rem 0 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;padding-bottom:70px}
+.tile{position:relative;overflow:hidden;border-radius:20px;padding:30px;background:var(--cream-2);border:1px solid var(--line);box-shadow:0 14px 40px rgba(28,38,34,.08)}
+.tile::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:linear-gradient(var(--flooring),var(--coral))}
+.tile h2{font:800 1.7rem "Bricolage Grotesque",sans-serif;margin:0 0 4px}
+.who{font:600 .75rem "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--flooring);margin:0 0 14px}
+.tile p:last-child{margin:0;color:var(--ink-soft)}
+.builders{background:var(--dark);border-color:#242833;color:#F2F3F5}
+.builders::before{background:var(--amber)}
+.builders .who{color:var(--amber)}
+.builders p:last-child{color:#A7ABB5}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+@media(max-width:520px){.tabs{width:100%}.tabs button{flex:1;padding:10px}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <div class="brand">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 5h24a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4H19l-8 6v-6H8a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4z" fill="#0F766E"/><path d="M20 12.5l1.8 4.2 4.5.35-3.45 2.95 1.08 4.4L20 26.1l-3.9 2.3 1.08-4.4L13.7 17l4.5-.35L20 12.5z" fill="#F59E0B"/></svg>
+    <span><b>BFF</b> Office</span>
+  </div>
+  <!-- Placeholder tabs: intentionally no action yet -->
+  <nav class="tabs" aria-label="Apps">
+    <button type="button" aria-disabled="true">BuildersBFF</button>
+    <button type="button" aria-disabled="true">BFF Flooring</button>
+  </nav>
+</div></header>
+<main class="wrap">
+  <section class="hero">
+    <p class="eyebrow">Interim test site</p>
+    <h1>Sales &amp; Marketing</h1>
+    <p class="lead">A private workspace for testing BuildersBFF and BFF Flooring sales and marketing.</p>
+  </section>
+  <section class="grid" aria-label="Products">
+    <article class="tile builders"><h2>BuildersBFF</h2><p class="who">For home builders</p><p>Construction management for the small residential builder: schedule, bids, subs, expenses, lien waivers, and real-time profit on every job.</p></article>
+    <article class="tile"><h2>BFF Flooring</h2><p class="who">For flooring companies</p><p>Run the whole shop from one place: quotes and takeoff, purchase orders, job costing, scheduling, warehouse, and getting paid.</p></article>
+  </section>
+</main>
+</body>
+</html>
