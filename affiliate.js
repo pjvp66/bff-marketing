@@ -30,9 +30,9 @@ const nm = id => id ? aff(id).name : 'Company';
 const orders = [], pays = [], requests = [], changes = [];
 let payNo = 0;
 
-// Who earns on a payment. The Sales Manager's own sales have no one who brought on the seller, so the company keeps that 5%.
+// Who earns on a payment. On their own sales the Sales Manager earns all three shares.
 function split(seller, price) {
-  return [MGR, seller, aff(seller).up].map((id, i) => ({role: i, id, amt: Math.round(price * RATES[i] / 100), paid: false}));
+  return [MGR, seller, aff(seller).up || MGR].map((id, i) => ({role: i, id, amt: Math.round(price * RATES[i] / 100), paid: false}));
 }
 function charge(o, m, d) { pays.push({no: ++payNo, o, m, d, amt: PLANS[o.plan][2], splits: split(o.seller, PLANS[o.plan][2]), refunded: false}); }
 const seed = [
@@ -74,7 +74,7 @@ function tree(id, me) {
 
 function affPage() {
   const me = aff(ui.me), boss = me.id === MGR, mine = orders.filter(o => o.seller === me.id);
-  const rows = [...good()].sort((a, b) => b.m - a.m || b.d - a.d).flatMap(p => p.splits.filter(s => s.id === me.id).map(s => `<tr><td class="nw">${date(p.m, p.d)}</td><td>${PLANS[p.o.plan][0]}</td><td class="nw">${ROLES[s.role]}, ${RATES[s.role]}%</td><td>${pill(s.paid ? 'Paid' : 'Pending')}</td><td class="n">${usd(s.amt)}</td></tr>`));
+  const rows = [...good()].sort((a, b) => b.m - a.m || b.d - a.d).flatMap(p => p.splits.filter(s => s.id === me.id).map(s => `<tr><td class="nw">${date(p.m, p.d)}</td><td>${PLANS[p.o.plan][0]}</td><td class="nw">${s.role === 2 && p.o.seller === MGR ? 'Extra on own sale' : ROLES[s.role]}, ${RATES[s.role]}%</td><td>${pill(s.paid ? 'Paid' : 'Pending')}</td><td class="n">${usd(s.amt)}</td></tr>`));
   const team = tree(me.id, me.id);
   return `<div class="row"><h1>${esc(me.name)}</h1><label class="inline">View as <select id="viewas">${affOpts(me.id)}</select></label></div>
   <p class="muted">${boss ? 'Sales Manager' : 'Account Rep'}, ID ${me.id}${me.up ? `. Brought on by ${esc(nm(me.up))}` : ''}. Paid by ${me.pay === 'Bank' ? 'bank transfer' : 'PayPal'}.</p>
@@ -82,7 +82,7 @@ function affPage() {
   <section class="card"><h2>My referral link</h2><p class="muted">Sample only. This link doesn't work yet.</p><div class="linkbox"><code>bffoffice.example/?ref=${me.id}</code></div>
   <div class="acts" style="margin-top:16px"><button class="btn" data-act="add-order">Test a new customer</button><button class="btn alt" data-act="add-aff">Test a new Account Rep</button></div></section>
   <section class="card"><h2>How I earn</h2><p class="muted">Every month a customer pays, for as long as they stay. Free trials and sign-ups don't pay.</p>
-  ${table(['Who makes the sale','>I earn','>On a $99 plan'], (boss ? [['I sell it myself', RATES[0] + RATES[1]], ['An Account Rep I brought on', RATES[0] + RATES[2]], ['Any other Account Rep', RATES[0]]] : [['I sell it myself', RATES[1]], ['An Account Rep I brought on', RATES[2]]]).map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}%</td><td class="n">${usd(99 * r[1])}</td></tr>`))}</section>
+  ${table(['Who makes the sale','>I earn','>On a $99 plan'], (boss ? [['I sell it myself', RATES[0] + RATES[1] + RATES[2]], ['An Account Rep I brought on', RATES[0] + RATES[2]], ['Any other Account Rep', RATES[0]]] : [['I sell it myself', RATES[1]], ['An Account Rep I brought on', RATES[2]]]).map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}%</td><td class="n">${usd(99 * r[1])}</td></tr>`))}</section>
   <section class="card"><h2>My customers</h2>${table(['Customer','Plan','Status','>Monthly price'], mine.map(o => `<tr><td>${esc(o.co)}</td><td>${plan(o)}</td><td>${pill(o.status)}</td><td class="n">${usd(PLANS[o.plan][2])}</td></tr>`), 'No customers yet.')}</section>
   <section class="card"><h2>My team</h2><p class="muted">${boss ? 'Every Account Rep. Open a name to see who they brought on.' : 'Account Reps I brought on.'} Amounts are what I earned from their own sales.</p><div class="tree">${team || '<p class="muted">No Account Reps yet.</p>'}</div></section>
   <section class="card"><h2>My commissions</h2>${table(['Date','App','Earned as','Status','>Amount'], rows, 'No commissions yet.')}</section>`;
@@ -91,7 +91,7 @@ function affPage() {
 function overview() {
   const g = good(), now = g.filter(p => p.m === month), com = l => sum(l, p => sum(p.splits.filter(s => s.id), s => s.amt));
   return `<h1>Overview</h1><div class="stats">${stat('Sales in ' + monthName(month), usd(sum(now, p => p.amt)))}${stat('Commissions in ' + monthName(month), usd(com(now)))}${stat('Waiting to be paid', usd(sum(g, p => sum(p.splits.filter(s => s.id && !s.paid), s => s.amt))), 1)}${stat('Paying customers', orders.filter(o => o.status === 'Active').length)}</div>
-  <div class="two"><section class="card"><h2>Commission plan</h2><p class="muted">Paid on every monthly payment.</p>${table(['Who earns','>Rate'], ['Sales Manager, on every subscription','Whoever sells the subscription','Whoever brought on the seller'].map((t, i) => `<tr><td>${t}</td><td class="n">${RATES[i]}%</td></tr>`).concat(`<tr><td><b>Total</b></td><td class="n"><b>${sum(RATES, r => r)}%</b></td></tr>`))}<p class="muted small" style="margin:12px 0 0">The Sales Manager earns 25% on a personal sale, and the company keeps the last 5%.</p></section>
+  <div class="two"><section class="card"><h2>Commission plan</h2><p class="muted">Paid on every monthly payment.</p>${table(['Who earns','>Rate'], ['Sales Manager, on every subscription','Whoever sells the subscription','Whoever brought on the seller'].map((t, i) => `<tr><td>${t}</td><td class="n">${RATES[i]}%</td></tr>`).concat(`<tr><td><b>Total</b></td><td class="n"><b>${sum(RATES, r => r)}%</b></td></tr>`))}<p class="muted small" style="margin:12px 0 0">The Sales Manager earns all 30% on a personal sale.</p></section>
   <div><section class="card"><h2>Try the next month</h2><p class="muted">Bills every paying customer again for ${monthName(month + 1)}, so you can see monthly commissions build up.</p><button class="btn" data-act="next">Bill ${monthName(month + 1)}</button></section>
   <section class="card"><h2>Act as</h2><p class="muted">Refunds and team changes need two managers. Switch here to give the second approval.</p><select id="actas" aria-label="Act as manager">${options(MANAGERS.map(m => [m, m]), ui.act)}</select></section></div></div>`;
 }
@@ -114,7 +114,7 @@ function ledger() {
   const pending = p => requests.find(r => r.type === 'refund' && r.p === p);
   const line = (t, v, b) => `<tr><td>${b ? `<b>${t}</b>` : t}</td><td class="n">${b ? `<b>${usd(v)}</b>` : usd(v)}</td></tr>`;
   return `<h1>Ledger</h1><p class="muted">Acting as ${ui.act}. Switch managers on Overview.</p>
-  <div class="two"><section class="card"><h2>Totals</h2><p class="muted">All payments since Sep 2026, without refunds.</p><table><tbody>${line('Customer payments', sales)}${RATES.map((r, i) => line(`${ROLES[i]}, ${r}%`, -lv(i))).join('')}${line('Company keeps', sales - com, 1)}</tbody></table><p class="muted small" style="margin:12px 0 0">Before card fees and the cost of running the apps. ${usd(sum(g, p => sum(p.splits.filter(s => !s.id), s => s.amt)))} of this is the 5% kept on the Sales Manager's own sales.</p></section>
+  <div class="two"><section class="card"><h2>Totals</h2><p class="muted">All payments since Sep 2026, without refunds.</p><table><tbody>${line('Customer payments', sales)}${RATES.map((r, i) => line(`${ROLES[i]}, ${r}%`, -lv(i))).join('')}${line('Company keeps', sales - com, 1)}</tbody></table><p class="muted small" style="margin:12px 0 0">Before card fees and the cost of running the apps.</p></section>
   <section class="card"><h2>Waiting for approval</h2>${requests.length ? requests.map((r, i) => `<div style="border-top:1px solid var(--line);padding:12px 0"><p style="margin:0 0 8px">${esc(r.text)}. Requested by ${r.by}.</p><div class="acts"><button class="btn" data-act="approve" data-v="${i}" ${r.by === ui.act ? 'disabled' : ''}>Approve as ${ui.act}</button><button class="btn alt" data-act="reject" data-v="${i}">Withdraw</button></div>${r.by === ui.act ? '<p class="small muted" style="margin:8px 0 0">A different manager has to approve this.</p>' : ''}</div>`).join('') : '<p class="muted">Nothing is waiting.</p>'}</section></div>
   <section class="card"><h2>Commissions to pay</h2><p class="muted">Send the money by bank or PayPal, then mark it paid here. This demo doesn't move money.</p>${table(['Name','ID','Paid by','>Amount',''], due.map(([a, v]) => `<tr><td>${esc(a.name)}</td><td>${a.id}</td><td>${a.pay}</td><td class="n">${usd(v)}</td><td class="n"><button class="lnk" data-act="payout" data-v="${a.id}">Mark paid</button></td></tr>`), 'Everyone is paid up.')}</section>
   <section class="card"><h2>Payment by payment</h2><p class="muted">Commissions are shown by ID.</p>${table(['Date','Order #','>Paid','Sales Manager','Seller','Brought on the seller','>Company keeps',''], [...pays].sort((a, b) => b.m - a.m || b.d - a.d || b.no - a.no).map(p => `<tr><td class="nw">${date(p.m, p.d)}</td><td class="nw">${p.o.no}</td><td class="n">${usd(p.amt)}</td>${p.splits.map(s => `<td class="nw">${p.refunded ? '-' : s.id ? `${usd(s.amt)}<br><span class="small muted">${s.id}</span>` : '<span class="muted">Company</span>'}</td>`).join('')}<td class="n">${p.refunded ? '$0.00' : usd(p.amt - sum(p.splits.filter(s => s.id), s => s.amt))}</td><td class="n">${p.refunded ? pill('Refunded') : pending(p) ? pill('Pending') : p.splits.some(s => s.paid) ? '' : `<button class="lnk" data-act="refund" data-v="${p.no}">Refund</button>`}</td></tr>`))}<p class="muted small" style="margin:12px 0 0">A payment can be refunded here until any of its commissions are paid out.</p></section>
@@ -157,7 +157,7 @@ const ACT = {
     if (orders.some(o => o.email === email)) return 'That email already belongs to a customer.';
     const o = {no: 'BFF-' + newNo(6, n => orders.some(x => x.no === 'BFF-' + n)), co, who, email, plan: +val('f-plan'), seller: ui.me, m: month, d: day, status: val('f-start')};
     orders.push(o); if (o.status === 'Active') charge(o, month, day);
-    toast(o.status === 'Active' ? `Payment recorded. ${nm(ui.me)} earned ${usd(PLANS[o.plan][2] * (ui.me === MGR ? RATES[0] + RATES[1] : RATES[1]) / 100)}.` : 'Trial started. No commission until they pay.');
+    toast(o.status === 'Active' ? `Payment recorded. ${nm(ui.me)} earned ${usd(PLANS[o.plan][2] * (ui.me === MGR ? RATES[0] + RATES[1] + RATES[2] : RATES[1]) / 100)}.` : 'Trial started. No commission until they pay.');
   }),
   start: v => { const o = orders.find(x => x.no === v); if (o.status !== 'Trial') return; o.status = 'Active'; charge(o, month, day); toast('First payment recorded. Commissions added.'); },
   cancel: v => { orders.find(x => x.no === v).status = 'Canceled'; toast(`${v} canceled. No future commissions.`); },
