@@ -41,7 +41,7 @@ tr:last-child>td{border-bottom:0}
 .detail{background:#F1EADD;border-radius:12px;padding:18px;display:grid;grid-template-columns:1fr 1fr;gap:22px}
 dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 16px}dt{color:var(--ink-soft)}dd{margin:0;overflow-wrap:anywhere}
 .linkbox{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.linkbox code{font:600 .9rem "JetBrains Mono",monospace;background:#F1EADD;border-radius:10px;padding:11px 14px;overflow-wrap:anywhere}
+.linkbox a{color:var(--teal);font:600 .9rem "JetBrains Mono",monospace;background:#F1EADD;border-radius:10px;padding:11px 14px;overflow-wrap:anywhere}
 label{display:block;font-weight:600;font-size:.94rem;margin:0 0 14px}
 select,input{display:block;width:100%;margin-top:5px;font:400 1rem "DM Sans",sans-serif;color:var(--ink);background:#fff;border:1px solid #B9AF9C;border-radius:10px;padding:10px 12px;min-height:44px}
 .inline{margin:0;display:flex;align-items:center;gap:10px}.inline select{margin:0;width:auto}
@@ -79,3 +79,4 @@ th:last-child,td:last-child{padding-right:0}
 @media(max-width:760px){.rep-row,.l2 .rep-row{grid-template-columns:1fr 1fr}.rep-name{grid-column:1/-1}.rep-info{padding:14px}}
 #affiliate .row:has(+.card){margin-bottom:20px}
 @media(max-width:520px){.rep-info dl{grid-template-columns:1fr;gap:0}.rep-info dt{font-size:.85rem}.rep-info dd{margin-bottom:8px}}
+#ref-bar{margin:0;padding:8px 16px;text-align:center;font-weight:600;font-size:.95rem;background:var(--teal);color:#fff}

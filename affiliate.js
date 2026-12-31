@@ -48,6 +48,10 @@ const levelName = id => ['Sales Manager', 'Level 1 Account Rep', 'Level 2 Accoun
 const repsOf = id => affs.filter(a => a.up === id);
 const aff = id => affs.find(a => a.id === id);
 const nm = id => id ? aff(id).name : 'Company';
+// Referral links: opening SITE?ref=<rep ID> credits that rep on every order form. Unknown IDs are ignored.
+const SITE = 'https://pjvp66.github.io/bff-marketing/';
+const refLink = id => `${SITE}?ref=${id}`;
+const REF = (id => aff(id) ? id : null)(new URLSearchParams(location.search).get('ref'));
 const orders = [], pays = [], requests = [], changes = [];
 let payNo = 0;
 
@@ -151,7 +155,7 @@ function affPage() {
   <div class="stats">${stat('Waiting to be paid', usd(Math.max(0, balance(me.id))), 1)}${stat('Paid so far', usd(earned(me.id, (p, s) => s.paid) + owed(me.id)))}${stat('Earned in ' + monthName(month), usd(earned(me.id, p => p.m === month)))}${stat('My paying customers', active(me.id))}</div>
   ${lv < 2 ? card(lv ? 'My reps' : 'Level 1 reps', (lv ? repTable(repsOf(me.id), me.id, 'No reps yet.') : repList(repsOf(MGR), MGR)) + `<div class="acts" style="margin-top:16px"><button class="btn" data-act="add-aff">Test a new Level ${lv + 1} rep</button></div>`, lv ? 'Level 2 reps I brought on. Click a name to see their page.' : "Click a name to see all of that rep's information and their Level 2 reps. Click it again to close.") : ''}
   <div class="two">${card('My details', details(me) + '<div class="acts" style="margin-top:16px"><button class="btn alt" data-act="edit-me">Edit my details</button></div>')}${card('How I get paid', payInfo(me) + `<div class="acts" style="margin-top:16px"><button class="btn alt" data-act="edit-pay">${me.pay ? 'Change' : 'Add'} bank or PayPal</button></div>`, lv ? 'Only I, the Sales Manager and Admin can see this.' : 'Only I and Admin can see this.')}</div>
-  ${card('My referral link', `<div class="linkbox"><code>teamwithbff.example/?ref=${me.id}</code></div><div class="acts" style="margin-top:16px"><button class="btn" data-act="add-order">Test a new customer</button></div>`, "Sample only. This link doesn't work yet.")}
+  ${card('My referral link', `<div class="linkbox"><a href="${refLink(me.id)}" target="_blank" rel="noopener">${refLink(me.id)}</a></div><div class="acts" style="margin-top:16px"><button class="btn" data-act="copy-link" data-v="${me.id}">Copy link</button><button class="btn alt" data-act="add-order">Test a new customer</button></div>`, me.temp ? "Reps added in this demo disappear when the page reloads, so this link won't credit them yet." : `Orders placed from this link are credited to Rep ID ${me.id}. Test orders only.`)}
   ${card('How I earn', table(['Who makes the sale','>I earn','>On the $' + PLANS[0][2] / 100 + ' plan'], how.map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}%</td><td class="n">${usd(PLANS[0][2] * r[1] / 100)}</td></tr>`)), "Every month a customer pays, for as long as they stay. Annual plans pay commission on the full year up front. Free trials and sign-ups don't pay.")}
   ${card('My customers', customers(me.id))}${card('My commissions', commissions(me.id))}`;
 }
@@ -229,7 +233,7 @@ function addAff(up) {
     const name = val('f-name'), email = val('f-email').toLowerCase(), phone = val('f-phone');
     if (!name) return 'Enter a name.'; if (badEmail(email)) return 'Enter a valid email.'; if (phone && badPhone(phone)) return 'Enter a phone number with area code.';
     if (affs.some(a => a.email === email)) return 'That email already has an account.';
-    const id = newNo(8, n => aff(n)); affs.push({id, name, email, phone, up, company: '', street: '', city: '', w9: false, m: month, d: day, pay: null}); toast(`${name} added with ID ${id}.`);
+    const id = newNo(8, n => aff(n)); affs.push({id, name, email, phone, up, company: '', street: '', city: '', w9: false, m: month, d: day, pay: null, temp: true}); toast(`${name} added with ID ${id}.`);
   });
 }
 const badPhone = t => t.replace(/\D/g, '').length < 10;
@@ -272,7 +276,7 @@ function newOrder(seller, fixed, annual) {
   dialog(page ? `Test order: ${TITLES[fixed]}${annual ? ', annual' : ''}` : 'Test a new customer',
     page ? `${usd(priceOf({plan: fixed, annual}))} a ${annual ? 'year' : 'month'}. No one is charged.` : `${esc(nm(seller))} gets credit for this sale.`,
     field('f-co', 'Company name') + field('f-name', 'Contact name') + field('f-email', 'Email', 'email')
-    + (page ? `<label>Sold by<select id="f-seller">${options(affs.map(a => [a.id, a.id]), MGR)}</select></label>` : `<label>Plan<select id="f-plan">${options(choices)}</select></label>`)
+    + (page ? `<label>Sold by<select id="f-seller">${options((REF ? [aff(REF)] : affs).map(a => [a.id, a.id]), REF || MGR)}</select></label>` : `<label>Plan<select id="f-plan">${options(choices)}</select></label>`)
     + '<label>Start with<select id="f-start"><option value="Active">First payment today</option><option value="Trial">14-day free trial</option></select></label>',
     page ? 'Place test order' : 'Add customer', () => {
     const co = val('f-co'), who = val('f-name'), email = val('f-email').toLowerCase();
@@ -287,7 +291,7 @@ function newOrder(seller, fixed, annual) {
 // Test booking for Enterprise. Nothing is sent or saved.
 function bookCall() {
   const now = new Date(), today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
-  dialog('Book a call', 'Tell us about your company and pick a time. This is a test, so nothing is sent.',
+  dialog('Book a call', `Tell us about your company and pick a time. This is a test, so nothing is sent.${REF ? ` Your rep's ID is ${REF}.` : ''}`,
     field('f-co', 'Company name') + field('f-name', 'Your name') + field('f-email', 'Email', 'email') + field('f-phone', 'Phone', 'tel') + field('f-day', 'Preferred day', 'date')
     + '<label>Best time<select id="f-time"><option>Morning</option><option>Afternoon</option></select></label>', 'Book a call', () => {
     const co = val('f-co'), who = val('f-name'), d = val('f-day');
@@ -309,6 +313,8 @@ function receipt(o) {
   $('#dlg .btn').focus();
 }
 const ACT = {
+  'copy-link': v => { const no = () => toast('Copying is blocked here. Select the link and copy it.');
+    if (navigator.clipboard) navigator.clipboard.writeText(refLink(v)).then(() => toast('Referral link copied.'), no); else no(); return true; },
   'show-rep': v => { ui.shown.has(v) ? ui.shown.delete(v) : ui.shown.add(v); },
   logout: () => { loggedIn = false; ui.rep = null; ui.shown.clear(); render(); scrollTo(0, 0); $('#l-email').focus({preventScroll: true}); return true; },
   view: v => { ui.view = v; ui.rep = null; }, rep: v => { ui.rep = v || null; scrollTo(0, 0); }, page: v => { ui.page = v; ui.open = null; ui.rep = null; scrollTo(0, 0); }, open: v => { ui.open = ui.open === v ? null : v; },
@@ -372,6 +378,7 @@ function prices(bill) {
   document.querySelectorAll('[data-bill]').forEach(b => b.setAttribute('aria-pressed', b.dataset.bill === bill));
 }
 prices('');
+if (REF) { $('#ref-bar').textContent = `Referred by Rep ID ${REF}`; $('#ref-bar').hidden = false; }
 document.querySelectorAll('[data-bill]').forEach(b => b.addEventListener('click', () => prices(b.dataset.bill)));
 $('#tab-flooring').addEventListener('click', () => show('flooring'));
 $('#tab-builders').addEventListener('click', () => show('builders'));

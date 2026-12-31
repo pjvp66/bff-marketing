@@ -5,6 +5,7 @@ Interim sales and marketing test site for BuildersBFF and BFF Flooring.
 - BuildersBFF tab: short sales page with test prices of $119 and $239 a month, plus Enterprise. The Enterprise button opens a test "Book a call" form that sends nothing. The other buttons run made-up test orders that appear in the Sales Team demo.
 - BFF Flooring tab: short sales page with test prices of $59, $119 and $239 a month, or $590, $1,190 and $2,390 a year. Test orders work the same way.
 - LogIn tab: opens a sample login screen that works with both boxes blank. It protects nothing, and nothing is sent or saved. After it comes the demo of the sales commission plan (sales team page and Admin). All data is made up and resets on reload.
+- Referral links: `?ref=<rep ID>` on the site address credits that rep on test orders in that browser tab. Nothing is stored or shared between visitors. The address is `SITE` in `affiliate.js`.
 
 ## Commission plan, paid on every payment
 
