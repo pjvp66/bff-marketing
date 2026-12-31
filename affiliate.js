@@ -58,8 +58,14 @@ for (const p of pays) if (p.m < month) p.splits.forEach(s => s.paid = !!s.id);
 const ui = {view: 'aff', page: 'overview', me: '41827365', open: null, act: 'Paul'};
 const good = () => pays.filter(p => !p.refunded);
 const earned = (id, f = () => true) => sum(good(), p => sum(p.splits.filter(s => s.id === id && f(p, s)), s => s.amt));
+// Charge Back: commission already paid on a refunded sale comes out of that person's next payment.
+// If they owe more than they are due, nothing is paid and the rest carries over.
+const backs = id => pays.filter(p => p.refunded).flatMap(p => p.splits.filter(s => s.id === id && s.paid).map(s => ({p, s})));
+const owed = id => sum(backs(id).filter(x => !x.s.settled), x => x.s.amt);
+const unpaid = id => earned(id, (p, s) => !s.paid);
+const balance = id => unpaid(id) - owed(id);
 const active = id => orders.filter(o => o.seller === id && o.status === 'Active').length;
-const pill = s => `<span class="pill ${({Active:'good',Paid:'good',Trial:'wait',Pending:'wait',Canceled:'bad',Refunded:'bad'})[s] || ''}">${s}</span>`;
+const pill = s => `<span class="pill ${({Active:'good',Paid:'good',Trial:'wait',Pending:'wait',Canceled:'bad',Refunded:'bad','Next payment':'wait'})[s] || ''}">${s}</span>`;
 const stat = (l, v, hi) => `<div class="stat ${hi ? 'hi' : ''}"><span>${l}</span><b>${v}</b></div>`;
 const table = (heads, rows, empty) => rows.length ? `<div class="tw"><table><thead><tr>${heads.map(h => `<th class="${h[0] === '>' ? 'n' : ''}">${h.replace('>', '')}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>` : `<p class="muted">${empty}</p>`;
 const plan = o => `${PLANS[o.plan][0]}, ${PLANS[o.plan][1]}${o.annual ? ', annual' : ''}`;
@@ -79,11 +85,15 @@ function tree(id, me) {
 
 function affPage() {
   const me = aff(ui.me), boss = me.id === MGR, mine = orders.filter(o => o.seller === me.id);
-  const rows = [...good()].sort((a, b) => b.m - a.m || b.d - a.d).flatMap(p => p.splits.filter(s => s.id === me.id).map(s => `<tr><td class="nw">${date(p.m, p.d)}</td><td>${PLANS[p.o.plan][0]}</td><td class="nw">${s.role === 2 && p.o.seller === MGR ? 'Extra on own sale' : ROLES[s.role]}, ${RATES[s.role]}%</td><td>${pill(s.paid ? 'Paid' : 'Pending')}</td><td class="n">${usd(s.amt)}</td></tr>`));
+  const line = (m, d, p, s, how, st, amt) => ({m, d, html: `<tr><td class="nw">${date(m, d)}</td><td>${PLANS[p.o.plan][0]}</td><td class="nw">${how}</td><td>${pill(st)}</td><td class="n">${usd(amt)}</td></tr>`});
+  const as = (p, s) => `${s.role === 2 && p.o.seller === MGR ? 'Extra on own sale' : ROLES[s.role]}, ${RATES[s.role]}%`;
+  const rows = [...backs(me.id).map(({p, s}) => line(p.rm, p.rd, p, s, `Charge Back, ${p.o.no}`, s.settled ? 'Applied' : 'Next payment', -s.amt)),
+    ...pays.flatMap(p => p.splits.filter(s => s.id === me.id && (!p.refunded || s.paid)).map(s => line(p.m, p.d, p, s, as(p, s), s.paid ? 'Paid' : 'Pending', s.amt)))]
+    .sort((x, y) => y.m - x.m || y.d - x.d).map(x => x.html);
   const team = tree(me.id, me.id);
   return `<div class="row"><h1>${esc(me.name)}</h1><label class="inline">View as <select id="viewas">${affOpts(me.id)}</select></label></div>
   <p class="muted">${boss ? 'Sales Manager' : 'Account Rep'}, ID ${me.id}${me.up ? `. Brought on by ${esc(nm(me.up))}` : ''}. Paid by ${me.pay === 'Bank' ? 'bank transfer' : 'PayPal'}.</p>
-  <div class="stats">${stat('Waiting to be paid', usd(earned(me.id, (p, s) => !s.paid)), 1)}${stat('Paid so far', usd(earned(me.id, (p, s) => s.paid)))}${stat('Earned in ' + monthName(month), usd(earned(me.id, p => p.m === month)))}${stat('My paying customers', active(me.id))}</div>
+  <div class="stats">${stat('Waiting to be paid', usd(Math.max(0, balance(me.id))), 1)}${stat('Paid so far', usd(earned(me.id, (p, s) => s.paid) + owed(me.id)))}${stat('Earned in ' + monthName(month), usd(earned(me.id, p => p.m === month)))}${stat('My paying customers', active(me.id))}</div>
   <section class="card"><h2>My referral link</h2><p class="muted">Sample only. This link doesn't work yet.</p><div class="linkbox"><code>bffoffice.example/?ref=${me.id}</code></div>
   <div class="acts" style="margin-top:16px"><button class="btn" data-act="add-order">Test a new customer</button><button class="btn alt" data-act="add-aff">Test a new Account Rep</button></div></section>
   <section class="card"><h2>How I earn</h2><p class="muted">Every month a customer pays, for as long as they stay. Annual plans pay commission on the full year up front. Free trials and sign-ups don't pay.</p>
@@ -95,7 +105,7 @@ function affPage() {
 
 function overview() {
   const g = good(), now = g.filter(p => p.m === month), com = l => sum(l, p => sum(p.splits.filter(s => s.id), s => s.amt));
-  return `<h1>Overview</h1><div class="stats">${stat('Sales in ' + monthName(month), usd(sum(now, p => p.amt)))}${stat('Commissions in ' + monthName(month), usd(com(now)))}${stat('Waiting to be paid', usd(sum(g, p => sum(p.splits.filter(s => s.id && !s.paid), s => s.amt))), 1)}${stat('Paying customers', orders.filter(o => o.status === 'Active').length)}</div>
+  return `<h1>Overview</h1><div class="stats">${stat('Sales in ' + monthName(month), usd(sum(now, p => p.amt)))}${stat('Commissions in ' + monthName(month), usd(com(now)))}${stat('Waiting to be paid', usd(sum(affs, a => Math.max(0, balance(a.id)))), 1)}${stat('Paying customers', orders.filter(o => o.status === 'Active').length)}</div>
   <div class="two"><section class="card"><h2>Commission plan</h2><p class="muted">Paid on every payment. Annual plans pay on the full year up front.</p>${table(['Who earns','>Rate'], ['Sales Manager, on every subscription','Whoever sells the subscription','Whoever brought on the seller'].map((t, i) => `<tr><td>${t}</td><td class="n">${RATES[i]}%</td></tr>`).concat(`<tr><td><b>Total</b></td><td class="n"><b>${sum(RATES, r => r)}%</b></td></tr>`))}<p class="muted small" style="margin:12px 0 0">The Sales Manager earns all 30% on a personal sale.</p></section>
   <div><section class="card"><h2>Try the next month</h2><p class="muted">Bills every monthly customer again for ${monthName(month + 1)}. Annual customers are billed again after 12 months.</p><button class="btn" data-act="next">Bill ${monthName(month + 1)}</button></section>
   <section class="card"><h2>Act as</h2><p class="muted">Refunds and team changes need two managers. Switch here to give the second approval.</p><select id="actas" aria-label="Act as manager">${options(MANAGERS.map(m => [m, m]), ui.act)}</select></section></div></div>`;
@@ -115,14 +125,14 @@ function ordersPage() {
 
 function ledger() {
   const g = good(), sales = sum(g, p => p.amt), lv = i => sum(g, p => p.splits[i].id ? p.splits[i].amt : 0), com = lv(0) + lv(1) + lv(2);
-  const due = affs.map(a => [a, earned(a.id, (p, s) => !s.paid)]).filter(x => x[1]);
+  const due = affs.filter(a => unpaid(a.id) || owed(a.id)), cb = due.some(a => owed(a.id)); // Charge Back columns show only when there is one
   const pending = p => requests.find(r => r.type === 'refund' && r.p === p);
   const line = (t, v, b) => `<tr><td>${b ? `<b>${t}</b>` : t}</td><td class="n">${b ? `<b>${usd(v)}</b>` : usd(v)}</td></tr>`;
   return `<h1>Ledger</h1><p class="muted">Acting as ${ui.act}. Switch managers on Overview.</p>
   <div class="two"><section class="card"><h2>Totals</h2><p class="muted">All payments since Sep 2026, without refunds.</p><table><tbody>${line('Customer payments', sales)}${RATES.map((r, i) => line(`${ROLES[i]}, ${r}%`, -lv(i))).join('')}${line('Company keeps', sales - com, 1)}</tbody></table><p class="muted small" style="margin:12px 0 0">Before card fees and the cost of running the apps.</p></section>
   <section class="card"><h2>Waiting for approval</h2>${requests.length ? requests.map((r, i) => `<div style="border-top:1px solid var(--line);padding:12px 0"><p style="margin:0 0 8px">${esc(r.text)}. Requested by ${r.by}.</p><div class="acts"><button class="btn" data-act="approve" data-v="${i}" ${r.by === ui.act ? 'disabled' : ''}>Approve as ${ui.act}</button><button class="btn alt" data-act="reject" data-v="${i}">Withdraw</button></div>${r.by === ui.act ? '<p class="small muted" style="margin:8px 0 0">A different manager has to approve this.</p>' : ''}</div>`).join('') : '<p class="muted">Nothing is waiting.</p>'}</section></div>
-  <section class="card"><h2>Commissions to pay</h2><p class="muted">Send the money by bank or PayPal, then mark it paid here. This demo doesn't move money.</p>${table(['Name','ID','Paid by','>Amount',''], due.map(([a, v]) => `<tr><td>${esc(a.name)}</td><td>${a.id}</td><td>${a.pay}</td><td class="n">${usd(v)}</td><td class="n"><button class="lnk" data-act="payout" data-v="${a.id}">Mark paid</button></td></tr>`), 'Everyone is paid up.')}</section>
-  <section class="card"><h2>Payment by payment</h2><p class="muted">Commissions are shown by ID.</p>${table(['Date','Order #','>Paid','Sales Manager','Seller','Brought on the seller','>Company keeps',''], [...pays].sort((a, b) => b.m - a.m || b.d - a.d || b.no - a.no).map(p => `<tr><td class="nw">${date(p.m, p.d)}</td><td class="nw">${p.o.no}</td><td class="n">${usd(p.amt)}</td>${p.splits.map(s => `<td class="nw">${p.refunded ? '-' : s.id ? `${usd(s.amt)}<br><span class="small muted">${s.id}</span>` : '<span class="muted">Company</span>'}</td>`).join('')}<td class="n">${p.refunded ? '$0.00' : usd(p.amt - sum(p.splits.filter(s => s.id), s => s.amt))}</td><td class="n">${p.refunded ? pill('Refunded') : pending(p) ? pill('Pending') : p.splits.some(s => s.paid) ? '' : `<button class="lnk" data-act="refund" data-v="${p.no}">Refund</button>`}</td></tr>`))}<p class="muted small" style="margin:12px 0 0">A payment can be refunded here until any of its commissions are paid out.</p></section>
+  <section class="card"><h2>Commissions to pay</h2><p class="muted">Send the money by bank or PayPal, then mark it paid here. This demo doesn't move money.</p>${table(['Name','ID','Paid by',...(cb ? ['>Earned','>Charge Back'] : []),'>To pay',''], due.map(a => { const v = balance(a.id); return `<tr><td>${esc(a.name)}</td><td>${a.id}</td><td>${a.pay}</td>${cb ? `<td class="n">${usd(unpaid(a.id))}</td><td class="n">${owed(a.id) ? usd(-owed(a.id)) : '$0.00'}</td>` : ''}<td class="n"><b>${usd(Math.max(0, v))}</b>${v < 0 ? `<br><span class="small muted">${usd(-v)} carries over</span>` : ''}</td><td class="n">${v > 0 ? `<button class="lnk" data-act="payout" data-v="${a.id}">Mark paid</button>` : ''}</td></tr>`; }), 'Everyone is paid up.')}</section>
+  <section class="card"><h2>Payment by payment</h2><p class="muted">Commissions are shown by ID.</p>${table(['Date','Order #','>Paid','Sales Manager','Seller','Brought on the seller','>Company keeps',''], [...pays].sort((a, b) => b.m - a.m || b.d - a.d || b.no - a.no).map(p => `<tr><td class="nw">${date(p.m, p.d)}</td><td class="nw">${p.o.no}</td><td class="n">${usd(p.amt)}</td>${p.splits.map(s => `<td class="nw">${p.refunded ? '-' : s.id ? `${usd(s.amt)}<br><span class="small muted">${s.id}</span>` : '<span class="muted">Company</span>'}</td>`).join('')}<td class="n">${p.refunded ? '$0.00' : usd(p.amt - sum(p.splits.filter(s => s.id), s => s.amt))}</td><td class="n">${p.refunded ? pill('Refunded') : pending(p) ? pill('Pending') : `<button class="lnk" data-act="refund" data-v="${p.no}">Refund</button>`}</td></tr>`))}<p class="muted small" style="margin:12px 0 0">If commission on a refunded payment was already paid out, a Charge Back applies to the next payment.</p></section>
   <section class="card"><h2>Account changes</h2><p class="muted">Correct who brought on an Account Rep. It applies to future payments only.</p><button class="btn alt" data-act="move">Move an Account Rep</button>${changes.length ? `<ul>${changes.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}</section>`;
 }
 function repsPage() {
@@ -193,9 +203,9 @@ const ACT = {
   start: v => { const o = orders.find(x => x.no === v); if (o.status !== 'Trial') return; o.status = 'Active'; charge(o, month, day); toast('First payment recorded. Commissions added.'); },
   cancel: v => { orders.find(x => x.no === v).status = 'Canceled'; toast(`${v} canceled. No future commissions.`); },
   next: () => { month++; day = 28; const l = orders.filter(o => o.status === 'Active' && (!o.annual || month - Math.max(...pays.filter(p => p.o === o).map(p => p.m)) >= 12)); l.forEach(o => charge(o, month, Math.min(o.d, 28))); toast(`${l.length} customers billed for ${monthName(month)}.`); },
-  payout: v => { const t = earned(v, (p, s) => !s.paid); good().forEach(p => p.splits.forEach(s => { if (s.id === v) s.paid = true; }));
-    for (let i = requests.length - 1; i >= 0; i--) if (requests[i].type === 'refund' && requests[i].p.splits.some(s => s.paid)) requests.splice(i, 1);
-    toast(`${usd(t)} marked paid to ${nm(v)}.`); },
+  payout: v => { const t = balance(v), back = owed(v); if (t <= 0) return;
+    good().forEach(p => p.splits.forEach(s => { if (s.id === v) s.paid = true; })); backs(v).forEach(x => { x.s.settled = true; });
+    toast(`${usd(t)} marked paid to ${nm(v)}${back ? `, after a ${usd(back)} Charge Back` : ''}.`); },
   refund: v => { const p = pays.find(x => x.no === +v); requests.push({type: 'refund', p, by: ui.act, text: `Refund ${usd(p.amt)} on ${p.o.no}, paid ${date(p.m, p.d)}`}); toast('Refund requested. A second manager has to approve it.'); },
   move: () => dialog('Move an Account Rep', 'A second manager has to approve this.', `<label>Account Rep<select id="f-a">${repOpts()}</select></label><label>Brought on by<select id="f-up">${affOpts()}</select></label>`, 'Request change', () => {
     const a = val('f-a'), up = val('f-up');
@@ -207,8 +217,8 @@ const ACT = {
   approve: v => { const r = requests[+v]; if (!r || r.by === ui.act) return;
     if (r.type === 'move' && loops(r.a, r.up)) { toast("This would place an Account Rep under their own team, so it can't be approved."); return; }
     requests.splice(+v, 1);
-    if (r.type === 'refund') r.p.refunded = true; else aff(r.a).up = r.up;
-    changes.unshift(`${r.text}. Requested by ${r.by}, approved by ${ui.act}.`); toast('Approved.'); },
+    if (r.type === 'refund') Object.assign(r.p, {refunded: true, rm: month, rd: day}); else aff(r.a).up = r.up;
+    changes.unshift(`${r.text}. Requested by ${r.by}, approved by ${ui.act}.`); const back = r.type === 'refund' ? sum(r.p.splits.filter(s => s.paid), s => s.amt) : 0; toast(back ? `Approved. ${usd(back)} Charge Back applies to the next payments.` : 'Approved.'); },
   reject: v => { requests.splice(+v, 1); toast('Request withdrawn.'); },
   close: () => { $('#dlg').close(); },
   save: () => { const e = onSave(); if (e === DONE) return true; if (e) { $('#dlg .err').textContent = e; return true; } $('#dlg').close(); }

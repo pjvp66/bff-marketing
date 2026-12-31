@@ -13,6 +13,7 @@ Private interim sales and marketing test site for BuildersBFF and BFF Flooring.
 - Whoever brought on the seller: 5%, one step up only.
 - The Sales Manager earns all 30% on a personal sale.
 - Free trials and sign-ups pay nothing.
+- Charge Back: when a payment is refunded, commission already paid out comes out of each person's next payment. If they owe more than they are due, the rest carries over.
 - Annual plans (BFF Flooring only) pay commission on the full year up front, then again at renewal.
 
 Rates are in `RATES` and prices are in `PLANS`, both in `affiliate.js`.
