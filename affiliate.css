@@ -57,3 +57,5 @@ th:last-child,td:last-child{padding-right:0}
 .back{display:inline-block;margin:0 0 10px;min-height:32px}
 .card>.tw+.acts{margin-top:16px}
 .card>h2+dl{margin-top:12px}
+.dense table{font-size:.84rem}.dense th,.dense td{padding-right:11px}.dense th:last-child,.dense td:last-child{padding-right:0}
+@media(min-width:1000px){.stats.five{grid-template-columns:repeat(5,1fr)}}

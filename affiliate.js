@@ -121,11 +121,18 @@ function profile(id, me) {
   const back = up && up.id !== MGR && up.id !== me ? ['rep', up.id, `Back to ${esc(up.name)}`] : ['rep', '', office ? 'Back to all reps' : 'Back to my page'];
   return `<button class="lnk back" data-act="${back[0]}" data-v="${back[1]}">${back[2]}</button>
   <h1>${esc(a.name)}</h1><p class="muted">${levelName(id)}, ID ${id}${up ? `. Brought on by ${esc(up.name)}` : ''}.</p>
-  <div class="stats">${stat('Paying customers', active(id))}${stat('Total sales', usd(salesOf(id)))}${stat(`${first} earned`, usd(earned(id)))}${office ? stat('Waiting to be paid', usd(Math.max(0, balance(id))), 1) : stat('I earned from their sales', usd(earned(me, p => p.splits[1].id === id)), 1)}</div>
+  <div class="stats${me === MGR && id !== MGR ? ' five' : ''}">${stat('Paying customers', active(id))}${stat('Total sales', usd(salesOf(id)))}${stat(`${first} earned`, usd(earned(id)))}${office || me === MGR ? stat('Waiting to be paid', usd(Math.max(0, balance(id))), 1) : ''}${office ? '' : stat('I earned from their sales', usd(earned(me, p => p.splits[1].id === id)), me !== MGR)}</div>
   <div class="two">${card('Details', details(a) + (office ? `<div class="acts" style="margin-top:16px"><button class="btn alt" data-act="w9" data-v="${id}">${a.w9 ? 'Mark W-9 as needed' : 'Mark W-9 on file'}</button></div>` : ''))}${office || me === MGR ? card('Getting paid', payInfo(a), `Only ${id === MGR ? '' : `${first}, `}the Sales Manager and the back office can see this.`) : ''}</div>
   ${level(id) === 1 ? card('Level 2 reps', repTable(repsOf(id), me, 'No Level 2 reps yet.'), `Reps ${first} brought on. Click a name to see their page.`) : ''}
   ${card('Customers', customers(id))}${card('Commissions', commissions(id))}`;
 }
+
+// Sales Manager only: every rep at both levels, with full contact, tax and payment details.
+const allReps = () => table(['Rep','Contact','Company and address','Tax form','Paid to','>Customers','>Total sales','>Earned','>Waiting'],
+  repsOf(MGR).flatMap(a => [a, ...repsOf(a.id)]).map(a => {
+    const none = '<span class="muted">Not added yet</span>', two = (...x) => x.filter(Boolean).map(esc).join('<br>') || none;
+    return `<tr><td class="nw">${lnk(a)}<br><span class="muted">Level ${level(a.id)}${level(a.id) === 2 ? `, under ${esc(nm(a.up))}` : ''}<br>ID ${a.id}</span></td><td class="nw">${two(a.email, a.phone)}</td><td class="nw">${two(a.company, a.street, a.city)}</td><td class="nw">${a.w9 ? 'W-9 on file' : 'W-9 needed'}</td><td class="nw">${!a.pay ? none : a.pay.type === 'Bank' ? two(a.pay.bank, `${a.pay.kind}, ending in ${a.pay.last4}`) : two('PayPal', a.pay.email)}</td><td class="n">${active(a.id)}</td><td class="n">${usd(salesOf(a.id))}</td><td class="n">${usd(earned(a.id))}</td><td class="n">${usd(Math.max(0, balance(a.id)))}</td></tr>`;
+  }), 'No reps yet.');
 
 function affPage() {
   if (ui.rep && canSee(ui.me, ui.rep)) return profile(ui.rep, ui.me);
@@ -135,6 +142,7 @@ function affPage() {
   <p class="muted">${levelName(me.id)}, ID ${me.id}${me.up ? `. Brought on by ${esc(nm(me.up))}` : ''}.</p>
   <div class="stats">${stat('Waiting to be paid', usd(Math.max(0, balance(me.id))), 1)}${stat('Paid so far', usd(earned(me.id, (p, s) => s.paid) + owed(me.id)))}${stat('Earned in ' + monthName(month), usd(earned(me.id, p => p.m === month)))}${stat('My paying customers', active(me.id))}</div>
   ${lv < 2 ? card(lv ? 'My reps' : 'Level 1 reps', repTable(repsOf(me.id), me.id, 'No reps yet.') + `<div class="acts" style="margin-top:16px"><button class="btn" data-act="add-aff">Test a new Level ${lv + 1} rep</button></div>`, lv ? 'Level 2 reps I brought on. Click a name to see their page.' : 'Click a name to see their page and their Level 2 reps.') : ''}
+  ${lv ? '' : card('All reps, full information', `<div class="dense">${allReps()}</div>`, 'As Sales Manager, I can see all information for every Level 1 and Level 2 rep. Click a name for their customers and commissions.')}
   <div class="two">${card('My details', details(me) + '<div class="acts" style="margin-top:16px"><button class="btn alt" data-act="edit-me">Edit my details</button></div>')}${card('How I get paid', payInfo(me) + `<div class="acts" style="margin-top:16px"><button class="btn alt" data-act="edit-pay">${me.pay ? 'Change' : 'Add'} bank or PayPal</button></div>`, lv ? 'Only I, the Sales Manager and the back office can see this.' : 'Only I and the back office can see this.')}</div>
   ${card('My referral link', `<div class="linkbox"><code>bffoffice.example/?ref=${me.id}</code></div><div class="acts" style="margin-top:16px"><button class="btn" data-act="add-order">Test a new customer</button></div>`, "Sample only. This link doesn't work yet.")}
   ${card('How I earn', table(['Who makes the sale','>I earn','>On the $' + PLANS[0][2] / 100 + ' plan'], how.map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}%</td><td class="n">${usd(PLANS[0][2] * r[1] / 100)}</td></tr>`)), "Every month a customer pays, for as long as they stay. Annual plans pay commission on the full year up front. Free trials and sign-ups don't pay.")}
