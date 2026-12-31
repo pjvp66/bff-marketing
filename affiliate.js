@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-/* BFF Marketing affiliate demo. All people, sales and payouts are made up; reloading resets it.
+/* TeamBFF affiliate demo. All people, sales and payouts are made up; reloading resets it.
    One Sales Manager earns on every subscription, the seller earns on their own sales,
    and whoever brought on the seller earns one step up only. */
 const RATES = [10, 15, 5];
@@ -144,7 +144,7 @@ function affPage() {
   ${lv < 2 ? card(lv ? 'My reps' : 'Level 1 reps', repTable(repsOf(me.id), me.id, 'No reps yet.') + `<div class="acts" style="margin-top:16px"><button class="btn" data-act="add-aff">Test a new Level ${lv + 1} rep</button></div>`, lv ? 'Level 2 reps I brought on. Click a name to see their page.' : 'Click a name to see their page and their Level 2 reps.') : ''}
   ${lv ? '' : card('All reps, full information', `<div class="dense">${allReps()}</div>`, 'As Sales Manager, I can see all information for every Level 1 and Level 2 rep. Click a name for their customers and commissions.')}
   <div class="two">${card('My details', details(me) + '<div class="acts" style="margin-top:16px"><button class="btn alt" data-act="edit-me">Edit my details</button></div>')}${card('How I get paid', payInfo(me) + `<div class="acts" style="margin-top:16px"><button class="btn alt" data-act="edit-pay">${me.pay ? 'Change' : 'Add'} bank or PayPal</button></div>`, lv ? 'Only I, the Sales Manager and Admin can see this.' : 'Only I and Admin can see this.')}</div>
-  ${card('My referral link', `<div class="linkbox"><code>bffmarketing.example/?ref=${me.id}</code></div><div class="acts" style="margin-top:16px"><button class="btn" data-act="add-order">Test a new customer</button></div>`, "Sample only. This link doesn't work yet.")}
+  ${card('My referral link', `<div class="linkbox"><code>teamwithbff.example/?ref=${me.id}</code></div><div class="acts" style="margin-top:16px"><button class="btn" data-act="add-order">Test a new customer</button></div>`, "Sample only. This link doesn't work yet.")}
   ${card('How I earn', table(['Who makes the sale','>I earn','>On the $' + PLANS[0][2] / 100 + ' plan'], how.map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}%</td><td class="n">${usd(PLANS[0][2] * r[1] / 100)}</td></tr>`)), "Every month a customer pays, for as long as they stay. Annual plans pay commission on the full year up front. Free trials and sign-ups don't pay.")}
   ${card('My customers', customers(me.id))}${card('My commissions', commissions(me.id))}`;
 }
