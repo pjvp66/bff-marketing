@@ -13,6 +13,9 @@ body.dark header{background:var(--cream)}
 .sales .pricing{margin-top:56px}
 .sub-h{color:var(--fg2);margin:8px 0 24px}
 .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.plans.four{grid-template-columns:repeat(4,1fr)}
+.four .plan{padding:24px 20px}
+@media(max-width:1100px){.plans.four{grid-template-columns:1fr 1fr}}
 .plan{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--edge);border-radius:18px;padding:26px}
 .plan.top{border-color:var(--accent)}
 .plan h3{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font:800 1.35rem "Bricolage Grotesque",sans-serif;margin:0}
@@ -36,5 +39,6 @@ body.dark header{background:var(--cream)}
 #flooring .b-hero img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:18px}
 .bill{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 22px}
 .bill span{font-weight:600;color:#2C49B8}
+@media(max-width:700px){.plans.four{grid-template-columns:1fr}}
 @media(max-width:900px){.plans{grid-template-columns:1fr}.sales .feats{grid-template-columns:1fr 1fr}.sales .b-hero,#flooring .b-hero{grid-template-columns:1fr}}
 @media(max-width:560px){.sales .feats{grid-template-columns:1fr}.sales section{margin-top:52px}.sales .b-hero{padding-top:36px}.buy{width:100%}}
