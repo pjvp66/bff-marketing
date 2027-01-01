@@ -9,9 +9,9 @@ const MGR = '41827365';
 const PLANS = [
   ['BuildersBFF', 'Up to 3 active jobs', 11900], ['BuildersBFF', 'Up to 10 active jobs', 23900],
   ['BFF Flooring', 'Solo', 5900], ['BFF Flooring', 'Team', 11900], ['BFF Flooring', 'Pro', 23900],
-  ['BuildersBFF', 'Up to 25 active jobs', 35900]]; // Enterprise has no price here; its button books a call.
+  ['BuildersBFF', 'Up to 25 active jobs', 35900], ['BFF Flooring', 'Distributor', 35900]]; // Enterprise has no price here; its button books a call.
 const YEAR = 10; // An annual plan costs 10 months. Commission is paid on the full year up front.
-const FLOORING = [2, 3, 4];
+const FLOORING = [2, 3, 4, 6];
 const priceOf = o => PLANS[o.plan][2] * (o.annual ? YEAR : 1);
 const per = o => o.annual ? '/yr' : '/mo';
 const MANAGERS = ['Paul', 'Allan', 'Randy'];
@@ -277,7 +277,7 @@ function editPay() {
 }
 // One order form for both pages. From a sales page the plan is set and the tester picks who made the sale.
 const DONE = {};
-const TITLES = {0: 'Solo Builder', 1: 'Builder', 2: 'Solo', 3: 'Team', 4: 'Pro', 5: 'Developer'};
+const TITLES = {0: 'Solo Builder', 1: 'Builder', 2: 'Solo', 3: 'Team', 4: 'Pro', 5: 'Developer', 6: 'Distributor'};
 function newOrder(seller, fixed, annual) {
   const page = fixed !== undefined;
   const choices = [0, 1, 5, ...FLOORING].map(i => [PLANS[i], i]).flatMap(([p, i]) => [[String(i), `${p[0]}, ${p[1]}: ${usd(p[2])}/mo`],

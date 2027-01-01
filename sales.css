@@ -42,3 +42,4 @@ body.dark header{background:var(--cream)}
 @media(max-width:700px){.plans.four{grid-template-columns:1fr}}
 @media(max-width:900px){.plans{grid-template-columns:1fr}.sales .feats{grid-template-columns:1fr 1fr}.sales .b-hero,#flooring .b-hero{grid-template-columns:1fr}}
 @media(max-width:560px){.sales .feats{grid-template-columns:1fr}.sales section{margin-top:52px}.sales .b-hero{padding-top:36px}.buy{width:100%}}
+@media(min-width:1101px){#flooring .four .for{min-height:3.2em}}
