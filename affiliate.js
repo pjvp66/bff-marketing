@@ -23,7 +23,7 @@ const date = (m, d) => M[m % 12] + ' ' + d + ', ' + Math.floor(m / 12);
 const sum = (a, f) => a.reduce((t, x) => t + f(x), 0);
 
 let month = 2026 * 12 + 11, day = 31;
-// Two levels of Account Reps: Level 1 reps are brought on by the Sales Manager, Level 2 reps by a Level 1 rep. Level 2 can't recruit.
+// Two levels under the Sales Manager: Account Managers are brought on by the Sales Manager, Account Reps by an Account Manager. Account Reps can't recruit.
 // Each row: ID, name, brought on by, paid by, last 4 or none, company, street, city, W-9 on file, started (month, day in 2026).
 const affs = [
   ['41827365','Paul',null,'Bank','4821','','12 Sample St','Miami, FL 33101',1,7,3],
@@ -44,7 +44,8 @@ const affs = [
     pay: type === 'Bank' ? {type, holder: name, bank: 'Sample Bank', kind: 'Checking', last4} : {type, email}};
 });
 const level = id => id === MGR ? 0 : aff(id).up === MGR ? 1 : 2;
-const levelName = id => ['Sales Manager', 'Level 1 Account Rep', 'Level 2 Account Rep'][level(id)];
+const ROLE_NAMES = ['Sales Manager', 'Account Manager', 'Account Rep'];
+const levelName = id => ROLE_NAMES[level(id)];
 const repsOf = id => affs.filter(a => a.up === id);
 const aff = id => affs.find(a => a.id === id);
 const nm = id => id ? aff(id).name : 'Company';
@@ -99,7 +100,7 @@ const salesOf = id => sum(good().filter(p => p.o.seller === id), p => p.amt);
 // me = who is looking; null = Admin, which sees each rep's total earnings.
 function repTable(list, me, empty) {
   const top = list.some(a => level(a.id) === 1);
-  return table(['Name', 'ID', ...(top ? ['>Level 2 reps'] : []), '>Paying customers', '>Total sales', me ? '>I earned' : '>They earned'],
+  return table(['Name', 'ID', ...(top ? ['>Account Reps'] : []), '>Paying customers', '>Total sales', me ? '>I earned' : '>They earned'],
     list.map(a => `<tr><td>${lnk(a)}</td><td>${a.id}</td>${top ? `<td class="n">${repsOf(a.id).length}</td>` : ''}<td class="n">${active(a.id)}</td><td class="n">${usd(salesOf(a.id))}</td><td class="n">${usd(me ? earned(me, p => p.splits[1].id === a.id) : earned(a.id))}</td></tr>`), empty);
 }
 const dl = rows => `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v ? esc(v) : '<span class="muted">Not added yet</span>'}</dd>`).join('')}</dl>`;
@@ -118,44 +119,44 @@ function commissions(id) {
 }
 const card = (h, body, note) => `<section class="card"><h2>${h}</h2>${note ? `<p class="muted">${note}</p>` : ''}${body}</section>`;
 
-// A rep's profile. The Sales Manager and Admin (me = null) see payment details; a Level 1 rep sees everything else.
+// A rep's profile. The Sales Manager and Admin (me = null) see payment details; an Account Manager sees everything else for their Account Reps.
 const canSee = (me, id) => me === null || me === MGR || aff(id).up === me;
 function profile(id, me) {
   const a = aff(id), up = aff(a.up), office = me === null, first = esc(a.name.split(' ')[0]);
-  const back = up && up.id !== MGR && up.id !== me ? ['rep', up.id, `Back to ${esc(up.name)}`] : ['rep', '', office ? 'Back to all reps' : 'Back to my page'];
+  const back = up && up.id !== MGR && up.id !== me ? ['rep', up.id, `Back to ${esc(up.name)}`] : ['rep', '', office ? 'Back to the team' : 'Back to my page'];
   return `<button class="lnk back" data-act="${back[0]}" data-v="${back[1]}">${back[2]}</button>
   <h1>${esc(a.name)}</h1><p class="muted">${levelName(id)}, ID ${id}${up ? `. Brought on by ${esc(up.name)}` : ''}.</p>
   <div class="stats${me === MGR && id !== MGR ? ' five' : ''}">${stat('Paying customers', active(id))}${stat('Total sales', usd(salesOf(id)))}${stat(`${first} earned`, usd(earned(id)))}${office || me === MGR ? stat('Waiting to be paid', usd(Math.max(0, balance(id))), 1) : ''}${office ? '' : stat('I earned from their sales', usd(earned(me, p => p.splits[1].id === id)), me !== MGR)}</div>
   <div class="two">${card('Details', details(a) + (office ? `<div class="acts" style="margin-top:16px"><button class="btn alt" data-act="w9" data-v="${id}">${a.w9 ? 'Mark W-9 as needed' : 'Mark W-9 on file'}</button></div>` : ''))}${office || me === MGR ? card('Getting paid', payInfo(a), `Only ${id === MGR ? '' : `${first}, `}the Sales Manager and Admin can see this.`) : ''}</div>
-  ${level(id) === 1 ? card('Level 2 reps', repTable(repsOf(id), me, 'No Level 2 reps yet.'), `Reps ${first} brought on. Click a name to see their page.`) : ''}
+  ${level(id) === 1 ? card('Account Reps', repTable(repsOf(id), me, 'No Account Reps yet.'), `Account Reps ${first} brought on. Click a name to see their page.`) : ''}
   ${card('Customers', customers(id))}${card('Commissions', commissions(id))}`;
 }
 
-// Sales Manager and Admin only: click a name to open all of that rep's information under it, with a Level 1 rep's Level 2 reps inside.
+// Sales Manager and Admin only: click a name to open all of that person's information under it, with an Account Manager's Account Reps inside.
 function repList(list, me) {
-  if (!list.length) return '<p class="muted">No reps yet.</p>';
+  if (!list.length) return '<p class="muted">No Account Managers yet.</p>';
   return `<ul class="reps">${list.map(a => {
     const open = ui.shown.has(a.id), top = level(a.id) === 1, first = esc(a.name.split(' ')[0]), H = top ? 'h3' : 'h4';
     const fact = (l, v) => `<span class="fact"><span>${l}</span>${v}</span>`;
     return `<li><div class="rep-row"><button class="rep-name" data-act="show-rep" data-v="${a.id}" aria-expanded="${open}">${esc(a.name)}</button>
-      ${fact('ID', a.id)}${top ? fact('Level 2 reps', repsOf(a.id).length) : ''}${fact('Paying customers', active(a.id))}${fact('Total sales', usd(salesOf(a.id)))}</div>
-      ${open ? `<div class="rep-info"><div class="two"><div><${H}>Rep information</${H}>${details(a)}</div>
+      ${fact('ID', a.id)}${top ? fact('Account Reps', repsOf(a.id).length) : ''}${fact('Paying customers', active(a.id))}${fact('Total sales', usd(salesOf(a.id)))}</div>
+      ${open ? `<div class="rep-info"><div class="two"><div><${H}>${levelName(a.id)} information</${H}>${details(a)}</div>
         <div><${H}>Getting paid</${H}>${payInfo(a)}<${H} class="gap">Earnings</${H}>${dl([[`${first} earned`, usd(earned(a.id))], ['Waiting to be paid', usd(Math.max(0, balance(a.id)))], ...(me ? [["I earned from their sales", usd(earned(me, p => p.o.seller === a.id))]] : [])])}</div></div>
         <button class="btn alt" data-act="rep" data-v="${a.id}" aria-label="See ${esc(a.name)}'s customers and commissions">See customers and commissions</button>
-        ${top ? `<div class="l2"><h3>${first}'s Level 2 reps</h3>${repsOf(a.id).length ? repList(repsOf(a.id), me) : '<p class="muted">No Level 2 reps yet.</p>'}</div>` : ''}</div>` : ''}</li>`;
+        ${top ? `<div class="l2"><h3>${first}'s Account Reps</h3>${repsOf(a.id).length ? repList(repsOf(a.id), me) : '<p class="muted">No Account Reps yet.</p>'}</div>` : ''}</div>` : ''}</li>`;
   }).join('')}</ul>`;
 }
 
 function affPage() {
   if (ui.rep && canSee(ui.me, ui.rep)) return profile(ui.rep, ui.me);
   const me = aff(ui.me), lv = level(me.id);
-  const how = [[['I sell it myself', 30], ['A Level 1 rep sells it', 15], ['A Level 2 rep sells it', 10]], [['I sell it myself', 15], ['A Level 2 rep I brought on sells it', 5]], [['I sell it myself', 15]]][lv];
+  const how = [[['I sell it myself', 30], ['An Account Manager sells it', 15], ['An Account Rep sells it', 10]], [['I sell it myself', 15], ['An Account Rep I brought on sells it', 5]], [['I sell it myself', 15]]][lv];
   return `<div class="row"><h1>${esc(me.name)}</h1>${limited() ? '' : `<label class="inline">View as <select id="viewas">${affOpts(me.id)}</select></label>`}</div>
   <p class="muted">${levelName(me.id)}, ID ${me.id}${me.up ? `. Brought on by ${esc(nm(me.up))}` : ''}.</p>
   <div class="stats">${stat('Waiting to be paid', usd(Math.max(0, balance(me.id))), 1)}${stat('Paid so far', usd(earned(me.id, (p, s) => s.paid) + owed(me.id)))}${stat('Earned in ' + monthName(month), usd(earned(me.id, p => p.m === month)))}${stat('My paying customers', active(me.id))}</div>
-  ${lv < 2 ? card(lv ? 'My reps' : 'Level 1 reps', (lv ? repTable(repsOf(me.id), me.id, 'No reps yet.') : repList(repsOf(MGR), MGR)) + `<div class="acts" style="margin-top:16px"><button class="btn" data-act="add-aff">Test a new Level ${lv + 1} rep</button></div>`, lv ? 'Level 2 reps I brought on. Click a name to see their page.' : "Click a name to see all of that rep's information and their Level 2 reps. Click it again to close.") : ''}
+  ${lv < 2 ? card(lv ? 'My Account Reps' : 'Account Managers', (lv ? repTable(repsOf(me.id), me.id, 'No Account Reps yet.') : repList(repsOf(MGR), MGR)) + `<div class="acts" style="margin-top:16px"><button class="btn" data-act="add-aff">Test a new ${ROLE_NAMES[lv + 1]}</button></div>`, lv ? 'Account Reps I brought on. Click a name to see their page.' : "Click a name to see all of that Account Manager's information and their Account Reps. Click it again to close.") : ''}
   <div class="two">${card('My details', details(me) + '<div class="acts" style="margin-top:16px"><button class="btn alt" data-act="edit-me">Edit my details</button></div>')}${card('How I get paid', payInfo(me) + `<div class="acts" style="margin-top:16px"><button class="btn alt" data-act="edit-pay">${me.pay ? 'Change' : 'Add'} bank or PayPal</button></div>`, lv ? 'Only I, the Sales Manager and Admin can see this.' : 'Only I and Admin can see this.')}</div>
-  ${card('My referral link', `<div class="linkbox"><a href="${refLink(me.id)}" target="_blank" rel="noopener">${refLink(me.id)}</a></div><div class="acts" style="margin-top:16px"><button class="btn" data-act="copy-link" data-v="${me.id}">Copy link</button><button class="btn alt" data-act="add-order">Test a new customer</button></div>`, me.temp ? "Reps added in this demo disappear when the page reloads, so this link won't credit them yet." : `Orders placed from this link are credited to Rep ID ${me.id}. Test orders only.`)}
+  ${card('My referral link', `<div class="linkbox"><a href="${refLink(me.id)}" target="_blank" rel="noopener">${refLink(me.id)}</a></div><div class="acts" style="margin-top:16px"><button class="btn" data-act="copy-link" data-v="${me.id}">Copy link</button><button class="btn alt" data-act="add-order">Test a new customer</button></div>`, me.temp ? "People added in this demo disappear when the page reloads, so this link won't credit them yet." : `Orders placed from this link are credited to Rep ID ${me.id}. Test orders only.`)}
   ${card('How I earn', table(['Who makes the sale','>I earn','>On the $' + PLANS[0][2] / 100 + ' plan'], how.map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}%</td><td class="n">${usd(PLANS[0][2] * r[1] / 100)}</td></tr>`)), "Every month a customer pays, for as long as they stay. Annual plans pay commission on the full year up front. Free trials and sign-ups don't pay.")}
   ${card('My customers', customers(me.id))}${card('My commissions', commissions(me.id))}`;
 }
@@ -190,14 +191,14 @@ function ledger() {
   <section class="card"><h2>Waiting for approval</h2>${requests.length ? requests.map((r, i) => `<div style="border-top:1px solid var(--line);padding:12px 0"><p style="margin:0 0 8px">${esc(r.text)}. Requested by ${r.by}.</p><div class="acts"><button class="btn" data-act="approve" data-v="${i}" ${r.by === ui.act ? 'disabled' : ''}>Approve as ${ui.act}</button><button class="btn alt" data-act="reject" data-v="${i}">Withdraw</button></div>${r.by === ui.act ? '<p class="small muted" style="margin:8px 0 0">A different manager has to approve this.</p>' : ''}</div>`).join('') : '<p class="muted">Nothing is waiting.</p>'}</section></div>
   <section class="card"><h2>Commissions to pay</h2><p class="muted">Send the money by bank or PayPal, then mark it paid here. This demo doesn't move money.</p>${table(['Name','ID','Paid by',...(cb ? ['>Earned','>Charge Back'] : []),'>To pay',''], due.map(a => { const v = balance(a.id); return `<tr><td>${esc(a.name)}</td><td>${a.id}</td><td class="nw">${!a.pay ? '<span class="muted">Not added yet</span>' : a.pay.type === 'Bank' ? `Bank, ${a.pay.last4}` : 'PayPal'}</td>${cb ? `<td class="n">${usd(unpaid(a.id))}</td><td class="n">${owed(a.id) ? usd(-owed(a.id)) : '$0.00'}</td>` : ''}<td class="n"><b>${usd(Math.max(0, v))}</b>${v < 0 ? `<br><span class="small muted">${usd(-v)} carries over</span>` : ''}</td><td class="n">${v > 0 && a.pay ? `<button class="lnk" data-act="payout" data-v="${a.id}">Mark paid</button>` : ''}</td></tr>`; }), 'Everyone is paid up.')}</section>
   <section class="card"><h2>Payment by payment</h2><p class="muted">Commissions are shown by ID.</p>${table(['Date','Order #','>Paid','Sales Manager','Seller','Brought on the seller','>Company keeps',''], [...pays].sort((a, b) => b.m - a.m || b.d - a.d || b.no - a.no).map(p => `<tr><td class="nw">${date(p.m, p.d)}</td><td class="nw">${p.o.no}</td><td class="n">${usd(p.amt)}</td>${p.splits.map(s => `<td class="nw">${p.refunded ? '-' : s.id ? `${usd(s.amt)}<br><span class="small muted">${s.id}</span>` : '<span class="muted">Company</span>'}</td>`).join('')}<td class="n">${p.refunded ? '$0.00' : usd(p.amt - sum(p.splits.filter(s => s.id), s => s.amt))}</td><td class="n">${p.refunded ? pill('Refunded') : pending(p) ? pill('Pending') : `<button class="lnk" data-act="refund" data-v="${p.no}">Refund</button>`}</td></tr>`))}<p class="muted small" style="margin:12px 0 0">If commission on a refunded payment was already paid out, a Charge Back applies to the next payment.</p></section>
-  <section class="card"><h2>Account changes</h2><p class="muted">Correct who brought on an Account Rep. It applies to future payments only.</p><button class="btn alt" data-act="move">Move an Account Rep</button>${changes.length ? `<ul>${changes.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}</section>`;
+  <section class="card"><h2>Account changes</h2><p class="muted">Correct who brought on a team member. It applies to future payments only.</p><button class="btn alt" data-act="move">Move a team member</button>${changes.length ? `<ul>${changes.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}</section>`;
 }
 function repsPage() {
   if (ui.rep) return profile(ui.rep, null);
-  return `<div class="row"><h1>Account Reps</h1><button class="btn" data-act="add-top">Add Level 1 rep</button></div>
-  ${card('Sales Manager', repTable([aff(MGR)], null))}${card('Level 1 reps', repList(repsOf(MGR), null), "Click a name to see all of that rep's information and their Level 2 reps. Click it again to close.")}`;
+  return `<div class="row"><h1>Team</h1><button class="btn" data-act="add-top">Add Account Manager</button></div>
+  ${card('Sales Manager', repTable([aff(MGR)], null))}${card('Account Managers', repList(repsOf(MGR), null), "Click a name to see all of that Account Manager's information and their Account Reps. Click it again to close.")}`;
 }
-const PAGES = {overview: ['Overview', overview], orders: ['Orders', ordersPage], ledger: ['Ledger', ledger], reps: ['Account Reps', repsPage]};
+const PAGES = {overview: ['Overview', overview], orders: ['Orders', ordersPage], ledger: ['Ledger', ledger], reps: ['Team', repsPage]};
 // Sample login, not security. A Rep ID opens only that rep's back office. The Sales Manager's ID opens everything.
 // On the regular link, blank opens everything too. On a rep's referral link, only that rep's ID works.
 let user = null;
@@ -236,7 +237,7 @@ const newNo = (len, taken) => { let n; do n = String(Math.floor(10 ** (len - 1) 
 const badEmail = e => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 function addAff(up) {
   if (level(up) > 1) return;
-  dialog(`New Level ${level(up) + 1} rep`, `Brought on by ${esc(nm(up))}. Joining is free. They add the rest of their details on their own page.`, field('f-name', 'Full name') + field('f-email', 'Email', 'email') + field('f-phone', 'Phone (optional)', 'tel'), 'Add rep', () => {
+  dialog(`New ${ROLE_NAMES[level(up) + 1]}`, `Brought on by ${esc(nm(up))}. Joining is free. They add the rest of their details on their own page.`, field('f-name', 'Full name') + field('f-email', 'Email', 'email') + field('f-phone', 'Phone (optional)', 'tel'), `Add ${ROLE_NAMES[level(up) + 1]}`, () => {
     const name = val('f-name'), email = val('f-email').toLowerCase(), phone = val('f-phone');
     if (!name) return 'Enter a name.'; if (badEmail(email)) return 'Enter a valid email.'; if (phone && badPhone(phone)) return 'Enter a phone number with area code.';
     if (affs.some(a => a.email === email)) return 'That email already has an account.';
@@ -337,11 +338,11 @@ const ACT = {
     good().forEach(p => p.splits.forEach(s => { if (s.id === v) s.paid = true; })); backs(v).forEach(x => { x.s.settled = true; });
     toast(`${usd(t)} marked paid to ${nm(v)}${back ? `, after a ${usd(back)} Charge Back` : ''}.`); },
   refund: v => { const p = pays.find(x => x.no === +v); requests.push({type: 'refund', p, by: ui.act, text: `Refund ${usd(p.amt)} on ${p.o.no}, paid ${date(p.m, p.d)}`}); toast('Refund requested. A second manager has to approve it.'); },
-  move: () => dialog('Move an Account Rep', 'A second manager has to approve this.', `<label>Account Rep<select id="f-a">${repOpts()}</select></label><label>Brought on by<select id="f-up">${upOpts()}</select></label>`, 'Request change', () => {
+  move: () => dialog('Move a team member', 'A second manager has to approve this.', `<label>Team member<select id="f-a">${repOpts()}</select></label><label>Brought on by<select id="f-up">${upOpts()}</select></label>`, 'Request change', () => {
     const a = val('f-a'), up = val('f-up');
     if (aff(a).up === up) return 'That is already who brought them on.';
     if (badMove(a, up)) return badMove(a, up);
-    if (requests.some(r => r.a === a)) return 'A change for this Account Rep is already waiting.';
+    if (requests.some(r => r.a === a)) return 'A change for this team member is already waiting.';
     requests.push({type: 'move', a, up, by: ui.act, text: `Move ${nm(a)} from ${nm(aff(a).up)} to ${nm(up)}`}); toast('Change requested. A second manager has to approve it.');
   }),
   approve: v => { const r = requests[+v]; if (!r || r.by === ui.act) return;
@@ -355,9 +356,9 @@ const ACT = {
 };
 // Keeps the team to two levels.
 function badMove(a, up) {
-  if (a === up) return "A rep can't be placed under themselves.";
-  if (level(up) > 1) return "Level 2 reps can't have reps under them.";
-  if (up !== MGR && repsOf(a).length) return `${nm(a)} has Level 2 reps, so they need to stay at Level 1.`;
+  if (a === up) return "A team member can't be placed under themselves.";
+  if (level(up) > 1) return "Account Reps can't have anyone under them.";
+  if (up !== MGR && repsOf(a).length) return `${nm(a)} has Account Reps, so they need to stay an Account Manager.`;
   return '';
 }
 document.addEventListener('click', e => {
